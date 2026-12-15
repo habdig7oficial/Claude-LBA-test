@@ -1,1 +1,15 @@
 import AutomatasProof.Basic
+import AutomatasProof.DFAEquivNFA
+import AutomatasProof.LBA.Basic
+import AutomatasProof.LBA.OpenProblem
+import AutomatasProof.LBA.Savitch
+import AutomatasProof.Space.Machine
+import AutomatasProof.Space.FromLBA
+import AutomatasProof.Space.Padding
+import AutomatasProof.Space.DetSim
+import AutomatasProof.Space.Counter
+import AutomatasProof.Space.VirtualPad
+import AutomatasProof.Space.PadDown
+import AutomatasProof.Space.ToLBA
+import AutomatasProof.LBA.Counting
+import AutomatasProof.Space.PassMachine
