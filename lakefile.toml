@@ -2,6 +2,8 @@ name = "AutomatasProof"
 version = "0.1.0"
 keywords = ["math"]
 defaultTargets = ["AutomatasProof"]
+# this package does not use the module system; silence Mathlib's per-import notice
+allowNonModules = true
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
