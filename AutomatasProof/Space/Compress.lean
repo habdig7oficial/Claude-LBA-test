@@ -296,44 +296,44 @@ theorem mv_pos (n : ℕ) (e : Fin (n + 2)) (o : Fin (m + 1)) (dw : Dir)
 
 section Sim
 
-variable {m} {M : NTM α Γ σ} {w : List α}
+variable {m} {M : NTM α Γ σ} {w : List α} {s : ℕ}
 
 /-- `d` (compressed) represents `c` (original). -/
-structure Rel (c : Config Γ σ w.length ((m + 1) * w.length))
-    (d : Config (CTag × (Fin (m + 1) → Γ)) (σ × Fin (m + 1)) w.length w.length) : Prop where
+structure Rel (c : Config Γ σ w.length ((m + 1) * s))
+    (d : Config (CTag × (Fin (m + 1) → Γ)) (σ × Fin (m + 1)) w.length s) : Prop where
   state : d.state.1 = c.state
   ihead : d.ihead = c.ihead
-  whead : (c.whead : ℕ) = pos m w.length d.whead d.state.2
+  whead : (c.whead : ℕ) = pos m s d.whead d.state.2
   canonL : (d.whead : ℕ) = 0 → (d.state.2 : ℕ) = m
-  canonR : (d.whead : ℕ) = w.length + 1 → (d.state.2 : ℕ) = 0
-  tag : ∀ e : Fin (w.length + 2), (d.tape e).1 = tagOf w.length e
-  tape : ∀ (e : Fin (w.length + 2)) (j : Fin (m + 1)),
-    (d.tape e).2 j = c.tape ⟨pos m w.length e j, pos_lt m _ _ _ e.isLt j.isLt⟩
+  canonR : (d.whead : ℕ) = s + 1 → (d.state.2 : ℕ) = 0
+  tag : ∀ e : Fin (s + 2), (d.tape e).1 = tagOf s e
+  tape : ∀ (e : Fin (s + 2)) (j : Fin (m + 1)),
+    (d.tape e).2 j = c.tape ⟨pos m s e j, pos_lt m _ _ _ e.isLt j.isLt⟩
 
-theorem rel_read {c : Config Γ σ w.length ((m + 1) * w.length)}
-    {d : Config (CTag × (Fin (m + 1) → Γ)) (σ × Fin (m + 1)) w.length w.length}
-    (R : Rel (m := m) c d) :
+theorem rel_read {c : Config Γ σ w.length ((m + 1) * s)}
+    {d : Config (CTag × (Fin (m + 1) → Γ)) (σ × Fin (m + 1)) w.length s}
+    (R : Rel (m := m) (s := s) c d) :
     (d.tape d.whead).2 d.state.2 = c.tape c.whead := by
   rw [R.tape]
   congr 1
   exact Fin.ext R.whead.symm
 
-theorem rel_init (M : NTM α Γ σ) (w : List α) :
-    Rel (m := m) (M.init w ((m + 1) * w.length)) ((comp m M).init w w.length) := by
+theorem rel_init (M : NTM α Γ σ) (w : List α) (s : ℕ) :
+    Rel (m := m) (s := s) (M.init w ((m + 1) * s)) ((comp m M).init w s) := by
   refine ⟨rfl, rfl, ?_, fun _ => rfl, fun h => ?_, fun e => ?_, fun e j => ?_⟩
   · simp [NTM.init, pos]
   · simp [NTM.init] at h
   · simp only [NTM.init, NTM.workInit, comp, tagOf]
     split_ifs <;> rfl
-  · have := pos_spec m (n := w.length) e.isLt j.isLt
+  · have := pos_spec m (n := s) e.isLt j.isLt
     simp only [NTM.init, NTM.workInit, comp]
     split_ifs <;> first | rfl | omega
 
 /-- **One step of the original machine is one step of the compressed one.** -/
-theorem rel_step {c : Config Γ σ w.length ((m + 1) * w.length)}
-    {d : Config (CTag × (Fin (m + 1) → Γ)) (σ × Fin (m + 1)) w.length w.length}
-    (R : Rel (m := m) c d) (q' : σ) (di : Dir) (g : Γ) (dw : Dir) :
-    Rel (m := m)
+theorem rel_step {c : Config Γ σ w.length ((m + 1) * s)}
+    {d : Config (CTag × (Fin (m + 1) → Γ)) (σ × Fin (m + 1)) w.length s}
+    (R : Rel (m := m) (s := s) c d) (q' : σ) (di : Dir) (g : Γ) (dw : Dir) :
+    Rel (m := m) (s := s)
       ⟨q', move c.ihead di, move c.whead dw, Function.update c.tape c.whead g⟩
       ⟨(q', (mv m (d.tape d.whead).1 d.state.2 dw).1), move d.ihead di,
         move d.whead (mv m (d.tape d.whead).1 d.state.2 dw).2,
@@ -341,8 +341,8 @@ theorem rel_step {c : Config Γ σ w.length ((m + 1) * w.length)}
           ((d.tape d.whead).1, wrt m (d.tape d.whead).1 d.state.2 g (d.tape d.whead).2)⟩ := by
   have ht := R.tag d.whead
   rw [ht]
-  obtain ⟨hp, hL, hR⟩ := mv_pos m w.length d.whead d.state.2 dw R.canonL R.canonR
-  have hidx : ∀ h, (⟨pos m w.length d.whead d.state.2, h⟩ : Fin ((m + 1) * w.length + 2)) =
+  obtain ⟨hp, hL, hR⟩ := mv_pos m s d.whead d.state.2 dw R.canonL R.canonR
+  have hidx : ∀ h, (⟨pos m s d.whead d.state.2, h⟩ : Fin ((m + 1) * s + 2)) =
       c.whead := fun _ => Fin.ext R.whead.symm
   refine ⟨rfl, by rw [R.ihead], ?_, hL, hR, fun e => ?_, fun e j => ?_⟩
   · rw [hp, hidx]
@@ -357,7 +357,7 @@ theorem rel_step {c : Config Γ σ w.length ((m + 1) * w.length)}
     by_cases he : e = d.whead
     · subst he
       simp only [Function.update_self, wrt]
-      by_cases hM : tagOf w.length d.whead = .M
+      by_cases hM : tagOf s d.whead = .M
       · simp only [hM, ↓reduceIte]
         obtain ⟨h1, h2⟩ := tagOf_M.mp hM
         by_cases hj : j = d.state.2
@@ -372,10 +372,10 @@ theorem rel_step {c : Config Γ σ w.length ((m + 1) * w.length)}
           rw [R.whead] at this
           exact pos_inj_o m h1 h2 hwe this
       · simp only [hM, ↓reduceIte]
-        have hv : (d.whead : ℕ) = 0 ∨ (d.whead : ℕ) = w.length + 1 := by
+        have hv : (d.whead : ℕ) = 0 ∨ (d.whead : ℕ) = s + 1 := by
           by_contra hc
           exact hM (tagOf_M.mpr (by omega))
-        have hpj : ∀ h, (⟨pos m w.length d.whead j, h⟩ : Fin ((m + 1) * w.length + 2)) =
+        have hpj : ∀ h, (⟨pos m s d.whead j, h⟩ : Fin ((m + 1) * s + 2)) =
             c.whead := fun _ => by
           apply Fin.ext
           simp only
@@ -394,16 +394,16 @@ theorem rel_step {c : Config Γ σ w.length ((m + 1) * w.length)}
       exact pos_inj m e.isLt hwe j.isLt d.state.2.isLt this
 
 /-- Original steps lift to compressed steps. -/
-theorem lift {c c' d} (R : Rel (m := m) c d) (h : M.Next w c c') :
-    ∃ d', (comp m M).Next w d d' ∧ Rel (m := m) c' d' := by
+theorem lift {c c' d} (R : Rel (m := m) (s := s) c d) (h : M.Next w c c') :
+    ∃ d', (comp m M).Next w d d' ∧ Rel (m := m) (s := s) c' d' := by
   obtain ⟨q', di, g, dw, hs, rfl⟩ := h
   refine ⟨_, ⟨_, di, _, _, ⟨q', di, g, dw, ?_, rfl⟩, rfl⟩, rel_step R q' di g dw⟩
   rw [R.ihead, R.state, rel_read R]
   exact hs
 
 /-- Compressed steps come from original steps. -/
-theorem drop {c d d'} (R : Rel (m := m) c d) (h : (comp m M).Next w d d') :
-    ∃ c', M.Next w c c' ∧ Rel (m := m) c' d' := by
+theorem drop {c d d'} (R : Rel (m := m) (s := s) c d) (h : (comp m M).Next w d d') :
+    ∃ c', M.Next w c c' ∧ Rel (m := m) (s := s) c' d' := by
   obtain ⟨p', di', y, dw', ⟨q', di, g, dw, hs, he⟩, rfl⟩ := h
   simp only [Prod.mk.injEq] at he
   obtain ⟨rfl, rfl, rfl, rfl⟩ := he
@@ -412,15 +412,15 @@ theorem drop {c d d'} (R : Rel (m := m) c d) (h : (comp m M).Next w d d') :
   exact hs
 
 /-- **The compressed machine accepts with `n` cells iff the original does with `k·n`.** -/
-theorem acceptsIn_iff (M : NTM α Γ σ) (w : List α) :
-    (comp m M).AcceptsIn w w.length ↔ M.AcceptsIn w ((m + 1) * w.length) := by
+theorem acceptsIn_iff (M : NTM α Γ σ) (w : List α) (s : ℕ) :
+    (comp m M).AcceptsIn w s ↔ M.AcceptsIn w ((m + 1) * s) := by
   constructor
   · rintro ⟨d, hr, hacc⟩
-    have key : ∀ d', Relation.ReflTransGen ((comp m M).Next w) ((comp m M).init w w.length) d' →
-        ∃ c, Relation.ReflTransGen (M.Next w) (M.init w _) c ∧ Rel (m := m) c d' := by
+    have key : ∀ d', Relation.ReflTransGen ((comp m M).Next w) ((comp m M).init w s) d' →
+        ∃ c, Relation.ReflTransGen (M.Next w) (M.init w _) c ∧ Rel (m := m) (s := s) c d' := by
       intro d' hd
       induction hd with
-      | refl => exact ⟨_, .refl, rel_init M w⟩
+      | refl => exact ⟨_, .refl, rel_init M w s⟩
       | tail _ hn ih =>
         obtain ⟨c, hc, R⟩ := ih
         obtain ⟨c', hn', R'⟩ := drop R hn
@@ -431,11 +431,11 @@ theorem acceptsIn_iff (M : NTM α Γ σ) (w : List α) :
     exact hacc
   · rintro ⟨c, hr, hacc⟩
     have key : ∀ c', Relation.ReflTransGen (M.Next w) (M.init w _) c' →
-        ∃ d, Relation.ReflTransGen ((comp m M).Next w) ((comp m M).init w w.length) d ∧
-          Rel (m := m) c' d := by
+        ∃ d, Relation.ReflTransGen ((comp m M).Next w) ((comp m M).init w s) d ∧
+          Rel (m := m) (s := s) c' d := by
       intro c' hc
       induction hc with
-      | refl => exact ⟨_, .refl, rel_init M w⟩
+      | refl => exact ⟨_, .refl, rel_init M w s⟩
       | tail _ hn ih =>
         obtain ⟨d, hd, R⟩ := ih
         obtain ⟨d', hn', R'⟩ := lift R hn
@@ -448,11 +448,25 @@ theorem acceptsIn_iff (M : NTM α Γ σ) (w : List α) :
 
 end Sim
 
+theorem comp_lang_gen (M : NTM α Γ σ) (f : ℕ → ℕ) :
+    (comp m M).lang f = M.lang (fun n => (m + 1) * f n) :=
+  Set.ext fun w => acceptsIn_iff M w (f w.length)
+
 theorem comp_lang (M : NTM α Γ σ) :
     (comp m M).lang (fun n => n) = M.lang (fun n => (m + 1) * n) :=
-  Set.ext fun w => acceptsIn_iff M w
+  comp_lang_gen m M _
 
 /-! ## The theorems -/
+
+/-- **Tape compression for any space bound, deterministic:**
+`DSPACE(k·f) ⊆ DSPACE(f)`. -/
+theorem dspace_compress_gen (α : Type) (m : ℕ) (f : ℕ → ℕ) :
+    DSPACE α (fun n => (m + 1) * f n) ⊆ DSPACE α f := by
+  rintro L ⟨Γ, σ, hΓ, hσ, D, rfl⟩
+  refine ⟨_, _, inferInstance, inferInstance, compD m D, ?_⟩
+  change (compD m D).toNTM.lang _ = D.toNTM.lang _
+  rw [compD_toNTM]
+  exact comp_lang_gen m D.toNTM f
 
 /-- **Linear space compression, nondeterministic.** -/
 theorem nspace_compress (α : Type) (m : ℕ) :

@@ -5,6 +5,7 @@ Authors: Mateus Felipe da Silveira Vieira
 -/
 import AutomatasProof.LBA.Complete
 import AutomatasProof.Space.ToLBA
+import AutomatasProof.Space.Savitch.Main
 
 /-!
 # B3: diagonalization, the space hierarchy, and why it stops short of the LBA problem
@@ -48,7 +49,8 @@ words, which is all that diagonalization needs.
   `CSL \ DCSL`.
 * The diagonal against DLBAs separates the classes **exactly when** it is context-sensitive
   (`diagD_csl_iff`), which is as hard as the problem itself.
-* Savitch's theorem puts `CSL` inside `DSPACE(n²)`. Then the hierarchy gap
+* Savitch's theorem (`savitchTM`, proven for machines in `Space/Savitch/`) puts `CSL` inside
+  `DSPACE(n²)`. Then the hierarchy gap
   `DCSL ⊊ DSPACE(n²)` must lie in at least one of the two steps of
   `DCSL ⊆ CSL ⊆ DSPACE(n²)`. Diagonalization alone does not say which one
   (`hierarchy_gap`).
@@ -228,20 +230,24 @@ theorem diagD_not_csl_of_equal (h : LBAEqual In) : DiagD ∉ CSL In := by
   have : DCSL In = CSL In := h
   exact diagD_not_dcsl (this ▸ hD)
 
-/-- **Savitch at the machine level** (proven in this project only as an algorithm,
-`savitch_space_tm`): `NSPACE(n) ⊆ DSPACE(n²)`. -/
+/-- **Savitch at the machine level**: `NSPACE(n) ⊆ DSPACE(n²)`. -/
 def SavitchTM : Prop := NSPACE In (fun n => n) ⊆ DSPACE In (fun n => n * n)
+
+/-- `SavitchTM` holds: the deterministic block-program machine of `Space/Savitch/` runs
+Savitch's recursion in quadratic space (`nspace_subset_dspace_sq`). -/
+theorem savitchTM : SavitchTM :=
+  Automata.Space.SavitchTM.nspace_subset_dspace_sq In
 
 /-- **Where the hierarchy gap sits.** With Savitch and the simulation half,
 `DCSL ⊆ CSL ⊆ DSPACE(n²)` and `DCSL ≠ DSPACE(n²)`. So one of the two inclusions is strict,
 but diagonalization does not tell which: either nondeterminism helps in linear space, or
 quadratic deterministic space beats linear nondeterministic space. -/
-theorem hierarchy_gap (hS : SavitchTM) (hQ : QuadSimD) :
+theorem hierarchy_gap (hQ : QuadSimD) :
     LBAStrict In ∨ CSL In ⊂ DSPACE In (fun n => n * n) := by
   by_cases hD : DiagD ∈ CSL In
   · exact Or.inl (strict_of_diagD_csl hD)
   · refine Or.inr (Set.ssubset_iff_subset_ne.mpr ⟨?_, fun he => hD (he ▸ hQ)⟩)
     rw [csl_eq_nspace]
-    exact hS
+    exact savitchTM
 
 end Automata.Hierarchy

@@ -27,6 +27,10 @@ import AutomatasProof.LBA.Example
 import AutomatasProof.LBA.ExampleCorrect
 import AutomatasProof.Succinct
 import AutomatasProof.Space.Compress
+import AutomatasProof.Space.BlockProg
+import AutomatasProof.Space.Savitch.Enc
+import AutomatasProof.Space.Savitch.Prog
+import AutomatasProof.Space.Savitch.Main
 import AutomatasProof.LBA.Hierarchy
 import AutomatasProof.LBA.TwoWay.ReadOnly
 import AutomatasProof.LBA.TwoWay.Crossing
