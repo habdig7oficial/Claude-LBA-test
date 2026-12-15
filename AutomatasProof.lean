@@ -13,3 +13,8 @@ import AutomatasProof.Space.PadDown
 import AutomatasProof.Space.ToLBA
 import AutomatasProof.LBA.Counting
 import AutomatasProof.Space.PassMachine
+import AutomatasProof.Space.Digits
+import AutomatasProof.Space.PassRun
+import AutomatasProof.LBA.ConfigTrack
+import AutomatasProof.LBA.CountSpec
+import AutomatasProof.LBA.Complement
