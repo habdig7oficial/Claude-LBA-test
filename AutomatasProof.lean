@@ -25,3 +25,4 @@ import AutomatasProof.Space.PassFold
 import AutomatasProof.LBA.Complete
 import AutomatasProof.LBA.Example
 import AutomatasProof.LBA.ExampleCorrect
+import AutomatasProof.Succinct
