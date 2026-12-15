@@ -216,66 +216,6 @@ noncomputable def prog : SI → Kind α (Cw Γ σ K) (TS Γ σ) SI
 
 end Program
 
-/-! ## Passes in closed form -/
-
-section Closed
-
-variable {TS' Cw' : Type}
-
-theorem sc1_const {δ : TS' → InSym α → Cw' → TS' × Cw'} {s0 : TS'} {z : ℕ → InSym α}
-    {b : ℕ → Cw'} (h : ∀ s z x, (δ s z x).1 = s) (k : ℕ) : sc1 δ s0 z b k = s0 := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp only [sc1, h, ih]
-
-theorem o1_ro {δ : TS' → InSym α → Cw' → TS' × Cw'} {s0 : TS'} {z : ℕ → InSym α}
-    {b : ℕ → Cw'} (h : ∀ s z x, (δ s z x).2 = x) (i : ℕ) : o1 δ s0 z b i = b i := h _ _ _
-
-theorem mix_ro {o b : ℕ → Cw'} (h : ∀ i, o i = b i) (k : ℕ) : mix o b k = b := by
-  funext i; simp [mix, h]
-
-theorem mix_lt {o b : ℕ → Cw'} {k i : ℕ} (h : i < k) : mix o b k i = o i := by
-  simp [mix, h]
-
-end Closed
-
-/-- One step of a pass instruction. -/
-theorem hr_pass {Cw' TS' Ins' : Type} {P : Ins' → Kind α Cw' TS' Ins'} {w : List α} {S : ℕ}
-    {I : Ins'} {s0 : TS'} {δ : TS' → InSym α → Cw' → TS' × Cw'} {kk : TS' → Ins'} {j : ℕ}
-    {F : ℕ → ℕ → Cw'} (hP : P I = .pass s0 δ kk) (hj : j < nb w.length S) :
-    HR P w S ⟨I, j, F⟩ ⟨kk (sc1 δ s0 (zN w) (F j) (w.length + 2)), j,
-      Function.update F j (mix (o1 δ s0 (zN w) (F j)) (F j) (w.length + 2))⟩ := by
-  simp [HR, hstep, hP, hj]
-
-/-- One step of a read-only pass: the blocks do not change. -/
-theorem hr_ro {Cw' TS' Ins' : Type} {P : Ins' → Kind α Cw' TS' Ins'} {w : List α} {S : ℕ}
-    {I : Ins'} {s0 : TS'} {δ : TS' → InSym α → Cw' → TS' × Cw'} {kk : TS' → Ins'} {j : ℕ}
-    {F : ℕ → ℕ → Cw'} (hP : P I = .pass s0 δ kk) (hj : j < nb w.length S)
-    (hro : ∀ s z x, (δ s z x).2 = x) :
-    HR P w S ⟨I, j, F⟩ ⟨kk (sc1 δ s0 (zN w) (F j) (w.length + 2)), j, F⟩ := by
-  have h := hr_pass (F := F) hP hj
-  rwa [mix_ro (fun i => o1_ro hro i), Function.update_eq_self] at h
-
-/-- One step of a copy instruction. -/
-theorem hr_copy {Cw' TS' Ins' : Type} {P : Ins' → Kind α Cw' TS' Ins'} {w : List α} {S : ℕ}
-    {I : Ins'} {s0 : TS'} {δ : TS' → Cw' → Cw' → TS' × Cw' × Cw'} {kk : TS' → Ins'} {j : ℕ}
-    {F : ℕ → ℕ → Cw'} (hP : P I = .copy s0 δ kk) (hj : j + 1 < nb w.length S) :
-    HR P w S ⟨I, j, F⟩ ⟨kk (sc2 δ s0 (F j) (F (j + 1)) (w.length + 2)), j,
-      Function.update (Function.update F j
-          (mix (oA δ s0 (F j) (F (j + 1))) (F j) (w.length + 2))) (j + 1)
-          (mix (oB δ s0 (F j) (F (j + 1))) (F (j + 1)) (w.length + 2))⟩ := by
-  simp [HR, hstep, hP, hj]
-
-theorem hr_right {Cw' TS' Ins' : Type} {P : Ins' → Kind α Cw' TS' Ins'} {w : List α} {S : ℕ}
-    {I J : Ins'} {j : ℕ} {F : ℕ → ℕ → Cw'} (hP : P I = .right J) (hj : j + 1 < nb w.length S) :
-    HR P w S ⟨I, j, F⟩ ⟨J, j + 1, F⟩ := by
-  simp [HR, hstep, hP, hj]
-
-theorem hr_left {Cw' TS' Ins' : Type} {P : Ins' → Kind α Cw' TS' Ins'} {w : List α} {S : ℕ}
-    {I J : Ins'} {j : ℕ} {F : ℕ → ℕ → Cw'} (hP : P I = .left J) (hj1 : 1 ≤ j)
-    (hj : j < nb w.length S) :
-    HR P w S ⟨I, j, F⟩ ⟨J, j - 1, F⟩ := by
-  simp [HR, hstep, hP, hj, hj1]
 
 /-! ## What each pass computes -/
 

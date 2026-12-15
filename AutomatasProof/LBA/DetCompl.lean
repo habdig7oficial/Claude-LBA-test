@@ -483,9 +483,9 @@ theorem compl_of_not (w : List α) (hw : w ∉ D.accepts) : w ∈ (compl D).acce
   obtain ⟨y, hy, hacc⟩ := hfin
   exact ⟨y, hy, hacc⟩
 
-/-- **If `D` accepts, the complement machine does not:** it rejects within the counter's
-range, and being deterministic it has no other run. -/
-theorem not_of_accepts (w : List α) (hw : w ∈ D.accepts) : w ∉ (compl D).accepts := by
+/-- **If `D` accepts, the complement machine reaches `rej`** within the counter's range. -/
+theorem reach_rej (w : List α) (hw : w ∈ D.accepts) :
+    ∃ y, Relation.ReflTransGen (S D) ((compl D).toNLBA.init w) y ∧ y.1 = .rej := by
   classical
   obtain ⟨c, hc, hacc⟩ := hw
   obtain ⟨c', hc', hacc'⟩ := first_acc D hc hacc
@@ -514,7 +514,14 @@ theorem not_of_accepts (w : List α) (hw : w ∈ D.accepts) : w ∉ (compl D).ac
         omega
   obtain ⟨ds, -, hr⟩ := claim _ c' hk' (by
     have := card_le D w.length; have := pow_pos (BB_pos D) (w.length + 2); omega)
-  have hz := hr.tail (mile_acc D c' ds hacc')
+  exact ⟨_, hr.tail (mile_acc D c' ds hacc'), rfl⟩
+
+/-- **If `D` accepts, the complement machine does not:** it reaches `rej`, and being
+deterministic it has no other run. -/
+theorem not_of_accepts (w : List α) (hw : w ∈ D.accepts) : w ∉ (compl D).accepts := by
+  obtain ⟨⟨q0, h0, T0⟩, hz, hq0⟩ := reach_rej D w hw
+  change q0 = .rej at hq0
+  subst hq0
   rintro ⟨⟨q, h, T⟩, hy, hyacc⟩
   have hq : q = .acc := hyacc
   subst hq
@@ -524,6 +531,20 @@ theorem not_of_accepts (w : List α) (hw : w ∈ D.accepts) : w ∉ (compl D).ac
   rcases h1.cases_head with h' | ⟨b, hb, -⟩
   · simp at h'
   · exact stuck_acc D _ _ _ hb
+
+/-- **The complement machine always halts**: its run reaches `acc` or `rej`, where it has no
+move. -/
+theorem compl_halts (w : List α) : ∃ y, Relation.ReflTransGen (S D) ((compl D).toNLBA.init w) y ∧
+    ∀ u, ¬ S D y u := by
+  by_cases hw : w ∈ D.accepts
+  · obtain ⟨⟨q, h, T⟩, hy, hq⟩ := reach_rej D w hw
+    change q = .rej at hq
+    subst hq
+    exact ⟨_, hy, stuck_rej D h T⟩
+  · obtain ⟨⟨q, h, T⟩, hy, hq⟩ := compl_of_not D w hw
+    change q = .acc at hq
+    subst hq
+    exact ⟨_, hy, stuck_acc D h T⟩
 
 /-- **The complement machine accepts exactly the words `D` does not accept.** -/
 theorem accepts_compl : (compl D).accepts = (D.accepts)ᶜ := by
