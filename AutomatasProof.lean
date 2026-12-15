@@ -30,3 +30,4 @@ import AutomatasProof.Space.Compress
 import AutomatasProof.LBA.Hierarchy
 import AutomatasProof.LBA.TwoWay.ReadOnly
 import AutomatasProof.LBA.TwoWay.Crossing
+import AutomatasProof.LBA.TwoWay.OneLimited
