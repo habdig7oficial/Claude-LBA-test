@@ -18,3 +18,5 @@ import AutomatasProof.Space.PassRun
 import AutomatasProof.LBA.ConfigTrack
 import AutomatasProof.LBA.CountSpec
 import AutomatasProof.LBA.Complement
+import AutomatasProof.LBA.DetCompl
+import AutomatasProof.LBA.Landscape
