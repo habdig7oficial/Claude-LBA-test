@@ -27,3 +27,5 @@ import AutomatasProof.LBA.Example
 import AutomatasProof.LBA.ExampleCorrect
 import AutomatasProof.Succinct
 import AutomatasProof.Space.Compress
+import AutomatasProof.LBA.Hierarchy
+import AutomatasProof.LBA.TwoWay.ReadOnly
