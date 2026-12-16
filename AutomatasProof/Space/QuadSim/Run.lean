@@ -14,13 +14,30 @@ import AutomatasProof.Space.QuadSim.Eff
 
 namespace Automata.Space.QuadSim
 
-open Automata.LBA (Dir DLBA)
+open Automata.LBA (Dir NLBA)
 open Automata.Space.BlockProg
 
-variable {α Γ σ : Type} [Fintype Γ] [Fintype σ] {ι : Lt → α} {M : DLBA α Γ σ}
+variable {α Γ σ : Type} [Fintype Γ] [Fintype σ] {ι : Lt → α} {M : NLBA α Γ σ}
 
 /-- The step relation of the simulator on the code of `M`. -/
-abbrev SR (ι : Lt → α) (M : DLBA α Γ σ) (S : ℕ) := HR (prog ι) (code ι M) S
+abbrev SR (ι : Lt → α) (nd : Bool) (M : NLBA α Γ σ) (S : ℕ) := HR (prog ι nd) (code ι M) S
+
+/-- **An internal step**: a step not out of `sel`, the only instruction where the
+nondeterministic simulator branches. -/
+def SX (ι : Lt → α) (nd : Bool) (M : NLBA α Γ σ) (S : ℕ) (a b : HS Cw SI) : Prop :=
+  SR ι nd M S a b ∧ a.ins ≠ .sel
+
+variable {nd : Bool}
+
+/-- A step out of an instruction other than `sel` is internal. -/
+theorem ix {S : ℕ} {a b : HS Cw SI} (h : SR ι nd M S a b)
+    (ha : a.ins ≠ .sel := by simp [Ret.ins, mvRet]) :
+    SX ι nd M S a b := ⟨h, ha⟩
+
+/-- Internal runs are runs. -/
+theorem sx_sr {S : ℕ} {a b : HS Cw SI} (h : Relation.ReflTransGen (SX ι nd M S) a b) :
+    Relation.ReflTransGen (SR ι nd M S) a b :=
+  Relation.ReflTransGen.mono (fun _ _ h => h.1) _ _ h
 
 section Loop
 
@@ -35,7 +52,7 @@ theorem bc_loop (S : ℕ) (r : Ret) (j : ℕ) (hj : j < nb (code ι M).length S)
     ∀ d o t (F : ℕ → ℕ → Cw), o + d + 2 = PP Γ σ → t + d + 2 ≤ PP Γ σ →
       (∀ c < (code ι M).length + 2, (F j c).sr = decide (c = 1 + s * PP Γ σ + o)) →
       (∀ c < (code ι M).length + 2, (F j c).bb = per ι M t c) →
-      ∃ F', Relation.ReflTransGen (SR ι M S) ⟨.bc r, j, F⟩ ⟨r.ins, j, F'⟩ ∧
+      ∃ F', Relation.ReflTransGen (SX ι nd M S) ⟨.bc r, j, F⟩ ⟨r.ins, j, F'⟩ ∧
         (∀ j', j' ≠ j → F' j' = F j') ∧
         ∀ c < (code ι M).length + 2, F' j c =
           { F j c with sr := decide (c = 1 + s * PP Γ σ + (o + d + 1)),
@@ -45,15 +62,17 @@ theorem bc_loop (S : ℕ) (r : Ret) (j : ℕ) (hj : j < nb (code ι M).length S)
   | zero =>
     intro o t F ho ht hsr hbb
     obtain ⟨he, hf⟩ := bc_eff hι (F j) hs (by omega) (by omega) hsr hbb
-    have h1 := hr_pass (P := prog ι) (w := code ι M) (S := S) (I := .bc r) (j := j) (F := F) rfl hj
+    have h1 := hr_pass (P := prog ι nd) (w := code ι M) (S := S) (I := .bc r) (j := j) (F := F)
+      rfl hj
     rw [hf, show decide (o + 2 = PP Γ σ) = true by simp; omega] at h1
     simp only [↓reduceIte] at h1
-    refine ⟨_, .single h1, fun j' hj' => Function.update_of_ne hj' _ _, fun c hc => ?_⟩
+    refine ⟨_, .single (ix h1), fun j' hj' => Function.update_of_ne hj' _ _, fun c hc => ?_⟩
     rw [Function.update_self, he c hc]
   | succ d ih =>
     intro o t F ho ht hsr hbb
     obtain ⟨he, hf⟩ := bc_eff hι (F j) hs (by omega) (by omega) hsr hbb
-    have h1 := hr_pass (P := prog ι) (w := code ι M) (S := S) (I := .bc r) (j := j) (F := F) rfl hj
+    have h1 := hr_pass (P := prog ι nd) (w := code ι M) (S := S) (I := .bc r) (j := j) (F := F)
+      rfl hj
     rw [hf, show decide (o + 2 = PP Γ σ) = false by simp; omega] at h1
     simp only [Bool.false_eq_true, ↓reduceIte] at h1
     set F1 := Function.update F j (mix (o1 (bcD ι) ts0 (zN (code ι M)) (F j)) (F j)
@@ -64,7 +83,7 @@ theorem bc_loop (S : ℕ) (r : Ret) (j : ℕ) (hj : j < nb (code ι M).length S)
     obtain ⟨F', h2, hot, hF'⟩ := ih (o + 1) (t + 1) F1 (by omega) (by omega)
       (fun c hc => by rw [hF1j c hc])
       (fun c hc => by rw [hF1j c hc])
-    refine ⟨F', .head h1 h2, fun j' hj' => (hot j' hj').trans (Function.update_of_ne hj' _ _),
+    refine ⟨F', .head (ix h1) h2, fun j' hj' => (hot j' hj').trans (Function.update_of_ne hj' _ _),
       fun c hc => ?_⟩
     rw [hF' c hc, hF1j c hc]
     simp only [show o + 1 + d + 1 = o + (d + 1) + 1 by omega,

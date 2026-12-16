@@ -133,6 +133,8 @@ inductive SI where
   | mvL
   | lft
   | cpL
+  | sel
+  | drop
   | acc
   | rej
   deriving DecidableEq, Fintype
@@ -272,8 +274,31 @@ def cpRD (s : TS) (x y : Cw) : TS × Cw × Cw :=
 def cpLD (s : TS) (x y : Cw) : TS × Cw × Cw :=
   (s, { x with st := y.bb }, { y with st := false, sr := false, bb := false })
 
-/-- **The simulator.** -/
-noncomputable def prog : SI → Kind α Cw TS SI
+/-- `sel`: keep the state mark of the first `ent` segment that still has one, clear the others.
+Then `look` sees exactly one candidate move. -/
+noncomputable def keepD (s : TS) (z : InSym α) (x : Cw) : TS × Cw :=
+  match dl ι z with
+  | some b =>
+    if b.k = .ent ∧ x.st = true then
+      (if s.f1 then (s, { x with st := false }) else ({ s with f1 := true }, x))
+    else (s, x)
+  | none => (s, x)
+
+/-- `drop`: clear the first state mark in the `ent` segments (drop the first candidate move);
+report whether there was one. -/
+noncomputable def dropD (s : TS) (z : InSym α) (x : Cw) : TS × Cw :=
+  match dl ι z with
+  | some b =>
+    if b.k = .ent ∧ x.st = true ∧ s.f1 = false then ({ s with f1 := true }, { x with st := false })
+    else (s, x)
+  | none => (s, x)
+
+/-- **The simulator.** With `nd = false` it is the deterministic simulator of the diagonal:
+`chk` rejects at an accepting state, and `look` accepts when no move exists. With `nd = true` it
+is the nondeterministic simulator: `chk` accepts at an accepting state, and otherwise `sel`
+keeps one candidate move, after any number of `drop`s (the branching, `chN`); `look` rejects
+when the kept move does not apply. -/
+noncomputable def prog (nd : Bool) : SI → Kind α Cw TS SI
   | .boot => .pass ts0 bootD fun _ => .iRead true
   | .iRead k => .pass ts0 (readD ι) (readK k)
   | .iSrc k src => .pass ts0 (srcD ι src) fun _ => .bc (.iFin k)
@@ -281,8 +306,10 @@ noncomputable def prog : SI → Kind α Cw TS SI
   | .iFin k => .pass ts0 iFinD fun _ => if k then .stS else .chk
   | .stS => .pass ts0 (stSD ι) fun _ => .bc .fin
   | .fin => .pass ts0 finD fun _ => .chk
-  | .chk => .pass ts0 (chkD ι) fun s => if s.f1 then .rej else .look
-  | .look => .pass ts0 (lookD ι) fun s => if s.f1 then .bc (.mid s.d) else .acc
+  | .chk => .pass ts0 (chkD ι) fun s =>
+      if s.f1 then (if nd then .acc else .rej) else (if nd then .sel else .look)
+  | .look => .pass ts0 (lookD ι) fun s =>
+      if s.f1 then .bc (.mid s.d) else (if nd then .rej else .acc)
   | .mid d => .pass ts0 (midD ι) fun _ => .bc (mvRet d)
   | .mvR => .pass ts0 mvRD fun s => if s.f1 then .fin else .cpR
   | .cpR => .copy ts0 cpRD fun s => .rgt s.f1
@@ -290,12 +317,19 @@ noncomputable def prog : SI → Kind α Cw TS SI
   | .mvL => .pass ts0 mvLD fun s => if s.f1 then .fin else .lft
   | .lft => .left .cpL
   | .cpL => .copy ts0 cpLD fun _ => .chk
+  | .sel => .pass ts0 (keepD ι) fun _ => .look
+  | .drop => .pass ts0 (dropD ι) fun s => if s.f1 then .sel else .rej
   | .acc => .stop
   | .rej => .stop
 
 /-- **The simulator as a deterministic machine.** -/
 noncomputable def sim : DTM α (W Cw) (Q Cw TS SI) :=
-  dtm (prog ι) .boot false Cw.z {.acc}
+  dtm (prog ι false) .boot false Cw.z {.acc}
+
+/-- **The branching of the nondeterministic simulator**: at `sel`, it may `drop` instead. -/
+def chN : SI → Option SI
+  | .sel => some .drop
+  | _ => none
 
 end Passes
 

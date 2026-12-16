@@ -43,13 +43,15 @@ include hι
 
 /-- **The run of the simulator follows the run of `M`**: every configuration that `M` reaches
 is represented at some `chk`, unless the simulator has rejected at an accepting state. -/
-theorem run_claim (S : ℕ) (hS : (code ι M).length + 2 ≤ nb (code ι M).length S) :
-    ∀ c, Relation.ReflTransGen M.toNLBA.Next (M.toNLBA.init (code ι M)) c →
-      (∃ m F, Relation.ReflTransGen (SR ι M S) ⟨.boot, 0, fun _ _ => Cw.z⟩ ⟨.chk, c.2.1, F⟩ ∧
-        Rep ι M c m F) ∨
-      ((∃ z : HS Cw SI, Relation.ReflTransGen (SR ι M S) ⟨.boot, 0, fun _ _ => Cw.z⟩ z ∧
+theorem run_claim (S : ℕ) (hS : (code ι M.toNLBA).length + 2 ≤ nb (code ι M.toNLBA).length S) :
+    ∀ c, Relation.ReflTransGen M.toNLBA.Next (M.toNLBA.init (code ι M.toNLBA)) c →
+      (∃ m F, Relation.ReflTransGen (SX ι false M.toNLBA S) ⟨.boot, 0, fun _ _ => Cw.z⟩
+          ⟨.chk, c.2.1, F⟩ ∧
+        Rep ι M.toNLBA c m F) ∨
+      ((∃ z : HS Cw SI,
+          Relation.ReflTransGen (SX ι false M.toNLBA S) ⟨.boot, 0, fun _ _ => Cw.z⟩ z ∧
           z.ins = .rej) ∧
-        ∃ c', Relation.ReflTransGen M.toNLBA.Next (M.toNLBA.init (code ι M)) c' ∧
+        ∃ c', Relation.ReflTransGen M.toNLBA.Next (M.toNLBA.init (code ι M.toNLBA)) c' ∧
           c'.1 ∈ M.accept) := by
   intro c hc
   induction hc with
@@ -66,15 +68,16 @@ theorem run_claim (S : ℕ) (hS : (code ι M).length + 2 ≤ nb (code ι M).leng
 
 /-- **Correctness of the simulator**: on the code of a DLBA that halts on it, the simulator
 accepts exactly when the DLBA does not. -/
-theorem sim_correct (hH : Halts M (code ι M)) (S : ℕ)
-    (hS : (code ι M).length + 2 ≤ nb (code ι M).length S) :
-    (sim ι).toNTM.AcceptsIn (code ι M) S ↔ code ι M ∉ M.accepts := by
+theorem sim_correct (hH : Halts M (code ι M.toNLBA)) (S : ℕ)
+    (hS : (code ι M.toNLBA).length + 2 ≤ nb (code ι M.toNLBA).length S) :
+    (sim ι).toNTM.AcceptsIn (code ι M.toNLBA) S ↔ code ι M.toNLBA ∉ M.accepts := by
   classical
-  have hn := code_pos ι M
+  have hn := code_pos ι M.toNLBA
   -- the run reaches a final instruction
-  have hend : ∃ z : HS Cw SI, Relation.ReflTransGen (SR ι M S) ⟨.boot, 0, fun _ _ => Cw.z⟩ z ∧
-      z.ins = if code ι M ∈ M.accepts then .rej else .acc := by
-    by_cases hA : code ι M ∈ M.accepts
+  have hend : ∃ z : HS Cw SI,
+      Relation.ReflTransGen (SX ι false M.toNLBA S) ⟨.boot, 0, fun _ _ => Cw.z⟩ z ∧
+      z.ins = if code ι M.toNLBA ∈ M.accepts then .rej else .acc := by
+    by_cases hA : code ι M.toNLBA ∈ M.accepts
     · obtain ⟨c, hc, hca⟩ := id hA
       rcases run_claim hι S hS c hc with ⟨m, F, hrun, hR⟩ | ⟨⟨z, hz, hzi⟩, -⟩
       · exact ⟨_, hrun.trans (chk_rej hι S hS hR hca), by simp only [hA, ↓reduceIte]⟩
@@ -92,20 +95,20 @@ theorem sim_correct (hH : Halts M (code ι M)) (S : ℕ)
       · exact absurd ⟨c', hc', hca'⟩ hA
   obtain ⟨z, hrun, hzi⟩ := hend
   -- the run is deterministic and ends in `z`
-  have hfun : ∀ x y y', SR ι M S x y → SR ι M S x y' → y = y' :=
+  have hfun : ∀ x y y', SR ι false M.toNLBA S x y → SR ι false M.toNLBA S x y' → y = y' :=
     fun x y y' h h' => Option.some.inj (h.symm.trans h')
   have hstopI : ∀ x : HS Cw SI, (x.ins = .acc ∨ x.ins = .rej) →
-      hstep (prog ι) (code ι M) S x = none := by
+      hstep (prog ι false) (code ι M.toNLBA) S x = none := by
     rintro ⟨I, j, F⟩ (h | h) <;> (simp only at h; subst h; simp [hstep, prog])
   have hzI : z.ins = .acc ∨ z.ins = .rej := by
     rw [hzi]; split_ifs <;> simp
-  have hzs : ∀ y, ¬ SR ι M S z y := fun y h => by
+  have hzs : ∀ y, ¬ SR ι false M.toNLBA S z y := fun y h => by
     simp [SR, HR, hstopI z hzI] at h
-  have hdet := det_to_end hfun hrun hzs
-  have hacc : (sim ι).toNTM.AcceptsIn (code ι M) S ↔
-      ∃ d, Relation.ReflTransGen (HR (prog ι) (code ι M) S) (d0 .boot Cw.z) d ∧
+  have hdet := det_to_end hfun (sx_sr hrun) hzs
+  have hacc : (sim ι).toNTM.AcceptsIn (code ι M.toNLBA) S ↔
+      ∃ d, Relation.ReflTransGen (HR (prog ι false) (code ι M.toNLBA) S) (d0 .boot Cw.z) d ∧
         d.ins ∈ ({.acc} : Set SI) := by
-    refine accepts_iff (prog ι) .boot false Cw.z {.acc} (code ι M) S hn (by omega) ?_
+    refine accepts_iff (prog ι false) .boot false Cw.z {.acc} (code ι M.toNLBA) S hn (by omega) ?_
     intro d hd hnone
     have hdz : d = z := det_stuck_eq (hdet d hd) fun y h => by simp [SR, HR, hnone] at h
     rw [hdz]
@@ -121,7 +124,7 @@ theorem sim_correct (hH : Halts M (code ι M)) (S : ℕ)
     simp only [hA, ↓reduceIte] at hdi
     exact absurd hdi (by decide)
   · intro hA
-    refine ⟨z, hrun, ?_⟩
+    refine ⟨z, sx_sr hrun, ?_⟩
     rw [hzi]
     simp only [hA, ↓reduceIte]
     rfl
@@ -137,7 +140,7 @@ theorem space_ok {n : ℕ} (hn : 1 ≤ n) : n + 2 ≤ nb n ((8 + 1) * (n * n)) :
 /-- **The quadratic diagonal language is not deterministic context-sensitive.** -/
 theorem qdiag_not_dcsl (hι : Function.Injective ι) : QDiag ι ∉ DCSL α :=
   not_dcsl_of_diag ι fun _ _ _ _ M hH =>
-    sim_correct hι hH _ (space_ok (code_pos ι M))
+    sim_correct hι hH _ (space_ok (code_pos ι M.toNLBA))
 
 /-- **`DSPACE(n²) ⊄ DSPACE(n)`**, for every alphabet into which `Lt` injects. -/
 theorem dspace_sq_not_subset (hι : Function.Injective ι) :

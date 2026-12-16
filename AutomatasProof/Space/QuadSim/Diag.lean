@@ -39,8 +39,8 @@ theorem halting_form {L : Set (List α)} (h : L ∈ DCSL α) :
 /-- **The diagonal argument.** A language that, on the code of every always-halting DLBA,
 answers the opposite of that machine, is not deterministic context-sensitive. -/
 theorem not_dcsl_of_diag (ι : Lt → α) {Lg : Set (List α)}
-    (hL : ∀ (Γ σ : Type) [Fintype Γ] [Fintype σ] (M : DLBA α Γ σ), Halts M (code ι M) →
-      (code ι M ∈ Lg ↔ code ι M ∉ M.accepts)) :
+    (hL : ∀ (Γ σ : Type) [Fintype Γ] [Fintype σ] (M : DLBA α Γ σ), Halts M (code ι M.toNLBA) →
+      (code ι M.toNLBA ∈ Lg ↔ code ι M.toNLBA ∉ M.accepts)) :
     Lg ∉ DCSL α := by
   intro h
   obtain ⟨Γ, σ, hΓ, hσ, M, hM, hH⟩ := halting_form h

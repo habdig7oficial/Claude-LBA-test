@@ -468,6 +468,13 @@ theorem dspace_compress_gen (α : Type) (m : ℕ) (f : ℕ → ℕ) :
   rw [compD_toNTM]
   exact comp_lang_gen m D.toNTM f
 
+/-- **Tape compression for any space bound, nondeterministic:**
+`NSPACE(k·f) ⊆ NSPACE(f)`. -/
+theorem nspace_compress_gen (α : Type) (m : ℕ) (f : ℕ → ℕ) :
+    NSPACE α (fun n => (m + 1) * f n) ⊆ NSPACE α f := by
+  rintro L ⟨Γ, σ, hΓ, hσ, M, rfl⟩
+  exact ⟨_, _, inferInstance, inferInstance, comp m M, comp_lang_gen m M f⟩
+
 /-- **Linear space compression, nondeterministic.** -/
 theorem nspace_compress (α : Type) (m : ℕ) :
     NSPACE α (fun n => (m + 1) * n) ⊆ NSPACE α (fun n => n) := by

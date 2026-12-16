@@ -7,10 +7,12 @@ import AutomatasProof.Space.BlockProg
 import AutomatasProof.LBA.Universal.Layout
 
 /-!
-# The simulation half of the space hierarchy, part 1: codes of DLBAs
+# The simulation half of the space hierarchy, part 1: codes of machines
 
 To prove `DSPACE(n) ⊊ DSPACE(n²)` we need a deterministic machine with quadratic space that
-runs a DLBA `M` given by a word, its **code**. This file fixes the code. It is chosen so that
+runs a DLBA `M` given by a word, its **code** (and, for the nondeterministic hierarchy, a
+nondeterministic machine with quadratic space that runs an NLBA). Codes are defined for NLBAs;
+a DLBA is coded as `M.toNLBA`. This file fixes the code. It is chosen so that
 the simulator (a block program, `Space/BlockProg.lean`) can read it easily.
 
 ## Segments
@@ -131,7 +133,7 @@ theorem word_get (P : ℕ) (hP : 0 < P) (l : List Seg) (i : ℕ) :
       rw [h1, h2]
       simp
 
-/-! ## The code of a DLBA -/
+/-! ## The code of an NLBA -/
 
 section Code
 
@@ -211,14 +213,14 @@ theorem two_le_PP : 2 ≤ PP Γ σ := by unfold PP; omega
 /-- A move `(q, g) ↦ (q', g', d)`. -/
 abbrev Mv (Γ σ : Type) : Type := σ × Γ × σ × Γ × Dir
 
-variable (ι : Lt → α) (M : DLBA α Γ σ)
+variable (ι : Lt → α) (M : NLBA α Γ σ)
 
 open Classical in
 /-- **The moves of `M`, as a list.** -/
 noncomputable def ents : List (Mv Γ σ) :=
-  (Finset.univ.filter fun e : Mv Γ σ => M.step e.1 e.2.1 = some e.2.2).toList
+  (Finset.univ.filter fun e : Mv Γ σ => e.2.2 ∈ M.step e.1 e.2.1).toList
 
-theorem mem_ents (e : Mv Γ σ) : e ∈ ents M ↔ M.step e.1 e.2.1 = some e.2.2 := by
+theorem mem_ents (e : Mv Γ σ) : e ∈ ents M ↔ e.2.2 ∈ M.step e.1 e.2.1 := by
   classical
   simp [ents]
 

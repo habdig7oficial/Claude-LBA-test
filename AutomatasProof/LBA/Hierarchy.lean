@@ -6,7 +6,7 @@ Authors: Mateus Felipe da Silveira Vieira
 import AutomatasProof.LBA.Complete
 import AutomatasProof.Space.ToLBA
 import AutomatasProof.Space.Savitch.Main
-import AutomatasProof.Space.QuadSim.Main
+import AutomatasProof.Space.QuadSim.MainN
 
 /-!
 # B3: diagonalization, the space hierarchy, and why it stops short of the LBA problem
@@ -24,8 +24,12 @@ deterministic case half 2 is proven too (`Space/QuadSim/`), for a diagonal langu
 fit the simulator: `QDiag`, the language of a quadratic-space machine that reads the code of a
 DLBA `M` (in the code alphabet `Lt`, written in `In` by `ltIn`) and runs `M` on it. It answers
 the opposite of `M` on the codes of the DLBAs that always halt, which is enough, since every
-DCSL language has such a DLBA (`DetCompl`). So no step clock is needed. The nondeterministic
-simulation half is still the named hypothesis `QuadSimN`.
+DCSL language has such a DLBA (`DetCompl`). So no step clock is needed.
+
+In the nondeterministic case the simulator `simN` (`Space/QuadSim/RunN.lean`) answers **like**
+the NLBA whose code it reads; it guesses the moves. Its language `QAccN` is not
+context-sensitive: otherwise its complement would be (Immerman–Szelepcsényi), by some NLBA,
+which errs on its own code. So the complement is taken outside the machine, not inside it.
 
 ## The codes
 
@@ -47,7 +51,8 @@ words, which is all that diagonalization needs.
 * `diag_not_csl`: the diagonal language against NLBAs is not context-sensitive.
 * `dspace_sq_not_subset`: **the deterministic space hierarchy** `DSPACE(n²) ⊄ DSPACE(n)`,
   unconditionally.
-* `nspace_sq_not_subset`: under the simulation hypothesis `QuadSimN`, `NSPACE(n²) ⊄ NSPACE(n)`.
+* `nspace_sq_not_subset`: **the nondeterministic space hierarchy** `NSPACE(n²) ⊄ NSPACE(n)`,
+  unconditionally.
 
 ## Why this cannot settle `DCSL = CSL` (the limitation)
 
@@ -236,16 +241,20 @@ theorem qdiag_not_dcsl : QDiagIn ∉ DCSL In :=
 theorem dspace_sq_not_subset : ¬ DSPACE In (fun n => n * n) ⊆ DSPACE In (fun n => n) :=
   Automata.Space.QuadSim.dspace_sq_not_subset ltIn_inj
 
-/-- **Simulation hypothesis, nondeterministic.** A nondeterministic machine with `n²` work
-cells decides the diagonal language against NLBAs: it would run `M` on its code, and
-complement by Immerman–Szelepcsényi in quadratic space. -/
-def QuadSimN : Prop := Diag ∈ NSPACE In (fun n => n * n)
+/-- **The language of the nondeterministic simulator** over `In`, with `9n²` work cells. -/
+noncomputable abbrev QAccNIn : Set (List In) := Automata.Space.QuadSim.QAccN ltIn
 
-/-- **Nondeterministic space hierarchy, conditional on the simulation half.** -/
-theorem nspace_sq_not_subset (h : QuadSimN) :
-    ¬ NSPACE In (fun n => n * n) ⊆ NSPACE In (fun n => n) := by
-  intro hs
-  exact diag_not_csl (by rw [csl_eq_nspace]; exact hs h)
+/-- `QAccNIn ∈ NSPACE(n²)`. -/
+theorem qaccN_nspace : QAccNIn ∈ NSPACE In (fun n => n * n) :=
+  Automata.Space.QuadSim.qaccN_nspace ltIn
+
+/-- `QAccNIn` is not context-sensitive. -/
+theorem qaccN_not_csl : QAccNIn ∉ CSL In :=
+  Automata.Space.QuadSim.qaccN_not_csl ltIn_inj
+
+/-- **The nondeterministic space hierarchy**: `NSPACE(n²) ⊄ NSPACE(n)`. -/
+theorem nspace_sq_not_subset : ¬ NSPACE In (fun n => n * n) ⊆ NSPACE In (fun n => n) :=
+  Automata.Space.QuadSim.nspace_sq_not_subset ltIn_inj
 
 /-! ## The limitation -/
 

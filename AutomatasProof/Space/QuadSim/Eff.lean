@@ -14,7 +14,7 @@ pass writes there and what it reports.
 
 namespace Automata.Space.QuadSim
 
-open Automata.LBA (Dir DLBA)
+open Automata.LBA (Dir NLBA)
 open Automata.Space.BlockProg
 
 variable {α Γ σ : Type} [Fintype Γ] [Fintype σ]
@@ -52,7 +52,7 @@ theorem mix_at {o b : ℕ → Cw'} {N c : ℕ} (h : c < N) : mix o b N c = o c :
 
 end Gen
 
-variable {ι : Lt → α} {M : DLBA α Γ σ}
+variable {ι : Lt → α} {M : NLBA α Γ σ}
 
 /-! ## Columns -/
 

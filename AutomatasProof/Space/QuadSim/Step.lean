@@ -21,7 +21,8 @@ namespace Automata.Space.QuadSim
 open Automata.LBA (Dir DLBA NLBA)
 open Automata.Space.BlockProg
 
-variable {α Γ σ : Type} [Fintype Γ] [Fintype σ] {ι : Lt → α} {M : DLBA α Γ σ}
+variable {α Γ σ : Type} [Fintype Γ] [Fintype σ] {ι : Lt → α} {M : NLBA α Γ σ}
+  {D : DLBA α Γ σ} {nd : Bool}
 
 /-- A cell of an initialized frame with column `i`. -/
 def cel (i c : ℕ) (sy st sr sq bb : Bool) : Cw := ⟨true, decide (c = i), sy, st, sr, sq, bb⟩
@@ -43,30 +44,38 @@ section Core
 variable (hι : Function.Injective ι)
 include hι
 
-/-- **A move, up to the shift of the head.** From `look` in the head frame `h`, the simulator
-writes the new symbol, and puts the new state in `bb`. -/
-theorem core (S : ℕ) (h : ℕ) (hh : h < nb (code ι M).length S) (F : ℕ → ℕ → Cw) (q : σ)
-    (g : Γ) {q' : σ} {g' : Γ} {d : Dir} (hstep : M.step q g = some (q', g', d))
+/-- **A move, up to the shift of the head.** From `look` in the head frame `h` (whose state
+track `X` may be masked), when `look` finds the move `(q', g', d)` in segment `eB + i0`, the
+simulator writes the new symbol, and puts the new state in `bb`. -/
+theorem core_gen (S : ℕ) (h : ℕ) (hh : h < nb (code ι M).length S) (F : ℕ → ℕ → Cw)
+    (X : ℕ → Bool) (g : Γ) {q' : σ} {g' : Γ} {d : Dir}
     (hF : ∀ c < (code ι M).length + 2,
-      F h c = cel h c (per ι M (eG g) c) (per ι M (eS q) c) false false false) :
+      F h c = cel h c (per ι M (eG g) c) (X c) false false false)
+    (hlk : ∃ i0, eB + i0 < nS ι M ∧
+      (sc1 (lookD ι) ts0 (zN (code ι M)) (F h) ((code ι M).length + 2)).f1 = true ∧
+      (sc1 (lookD ι) ts0 (zN (code ι M)) (F h) ((code ι M).length + 2)).d = d ∧
+      ∀ c < (code ι M).length + 2,
+        mix (o1 (lookD ι) ts0 (zN (code ι M)) (F h)) (F h) ((code ι M).length + 2) c =
+          { F h c with
+            sr := decide (c = 1 + (eB + i0) * PP Γ σ + cG σ g')
+            sq := decide (c = 1 + (eB + i0) * PP Γ σ + cS Γ q')
+            bb := per ι M 0 c }) :
     ∃ F4 : ℕ → ℕ → Cw, ∃ sr4 : ℕ → Bool,
-      Relation.ReflTransGen (SR ι M S) ⟨.look, h, F⟩ ⟨(mvRet d).ins, h, F4⟩ ∧
+      Relation.ReflTransGen (SX ι nd M S) ⟨.look, h, F⟩ ⟨(mvRet d).ins, h, F4⟩ ∧
       (∀ j, j ≠ h → F4 j = F j) ∧
       ∀ c < (code ι M).length + 2,
-        F4 h c = cel h c (per ι M (eG g') c) (per ι M (eS q) c) (sr4 c) false
-          (per ι M (eS q') c) := by
+        F4 h c = cel h c (per ι M (eG g') c) (X c) (sr4 c) false (per ι M (eS q') c) := by
   have hP := two_le_PP Γ σ
-  obtain ⟨i0, hnS, hf1, hd, hout⟩ := look_some hι (F h) q g hstep
-    (fun c hc => by rw [hF c hc]; rfl) (fun c hc => by rw [hF c hc]; rfl)
+  obtain ⟨i0, hnS, hf1, hd, hout⟩ := hlk
   -- look
-  have h1 := hr_pass (P := prog ι) (w := code ι M) (S := S) (I := .look) (j := h) (F := F)
+  have h1 := hr_pass (P := prog ι nd) (w := code ι M) (S := S) (I := .look) (j := h) (F := F)
     rfl hh
   rw [hf1, hd] at h1
   simp only [↓reduceIte] at h1
   set F1 := Function.update F h (mix (o1 (lookD ι) ts0 (zN (code ι M)) (F h)) (F h)
     ((code ι M).length + 2)) with hF1
   have hF1h : ∀ c < (code ι M).length + 2, F1 h c =
-      cel h c (per ι M (eG g) c) (per ι M (eS q) c)
+      cel h c (per ι M (eG g) c) (X c)
         (decide (c = 1 + (eB + i0) * PP Γ σ + cG σ g'))
         (decide (c = 1 + (eB + i0) * PP Γ σ + cS Γ q')) (per ι M 0 c) := by
     intro c hc
@@ -78,12 +87,12 @@ theorem core (S : ℕ) (h : ℕ) (hh : h < nb (code ι M).length S) (F : ℕ →
     (cG σ g') 0 F1 (by omega) (by omega) (fun c hc => by rw [hF1h c hc]; rfl)
     (fun c hc => by rw [hF1h c hc]; rfl)
   -- mid
-  have h3 := hr_pass (P := prog ι) (w := code ι M) (S := S) (I := .mid d) (j := h) (F := F2)
+  have h3 := hr_pass (P := prog ι nd) (w := code ι M) (S := S) (I := .mid d) (j := h) (F := F2)
     rfl hh
   set F3 := Function.update F2 h (mix (o1 (midD ι) ts0 (zN (code ι M)) (F2 h)) (F2 h)
     ((code ι M).length + 2)) with hF3
   have hF3h : ∀ c < (code ι M).length + 2, F3 h c =
-      cel h c (per ι M (eG g') c) (per ι M (eS q) c)
+      cel h c (per ι M (eG g') c) (X c)
         (decide (c = 1 + (eB + i0) * PP Γ σ + cS Γ q')) false (per ι M 0 c) := by
     intro c hc
     rw [hF3, Function.update_self, mid_eff hι _ c hc, hF2 c hc, hF1h c hc,
@@ -97,10 +106,24 @@ theorem core (S : ℕ) (h : ℕ) (hh : h < nb (code ι M).length S) (F : ℕ →
     (fun c hc => by rw [hF3h c hc]; rfl)
   refine ⟨F4, fun c => decide (c = 1 + (eB + i0) * PP Γ σ +
       (cS Γ q' + (PP Γ σ - 2 - cS Γ q') + 1)),
-    .head h1 (h2.trans (.head h3 h4)), fun j hj => ?_, fun c hc => ?_⟩
+    .head (ix h1) (h2.trans (.head (ix h3) h4)), fun j hj => ?_, fun c hc => ?_⟩
   · rw [hot4 j hj, hF3, Function.update_of_ne hj, hot2 j hj, hF1, Function.update_of_ne hj]
   · rw [hF4 c hc, hF3h c hc, show 0 + (PP Γ σ - 2 - cS Γ q') + 1 = eS q' by omega]
     rfl
+
+/-- **A move of a DLBA, up to the shift of the head.** -/
+theorem core (S : ℕ) (h : ℕ) (hh : h < nb (code ι D.toNLBA).length S) (F : ℕ → ℕ → Cw) (q : σ)
+    (g : Γ) {q' : σ} {g' : Γ} {d : Dir} (hstep : D.step q g = some (q', g', d))
+    (hF : ∀ c < (code ι D.toNLBA).length + 2,
+      F h c = cel h c (per ι D.toNLBA (eG g) c) (per ι D.toNLBA (eS q) c) false false false) :
+    ∃ F4 : ℕ → ℕ → Cw, ∃ sr4 : ℕ → Bool,
+      Relation.ReflTransGen (SX ι nd D.toNLBA S) ⟨.look, h, F⟩ ⟨(mvRet d).ins, h, F4⟩ ∧
+      (∀ j, j ≠ h → F4 j = F j) ∧
+      ∀ c < (code ι D.toNLBA).length + 2,
+        F4 h c = cel h c (per ι D.toNLBA (eG g') c) (per ι D.toNLBA (eS q) c) (sr4 c) false
+          (per ι D.toNLBA (eS q') c) :=
+  core_gen hι S h hh F _ g hF (look_some hι (F h) q g hstep
+    (fun c hc => by rw [hF c hc]; rfl) (fun c hc => by rw [hF c hc]; rfl))
 
 end Core
 
@@ -122,21 +145,21 @@ include hι
 theorem read_src (b : ℕ → Cw) {i : ℕ} (hi : i < (code ι M).length + 2)
     (hcm : ∀ c < (code ι M).length + 2, (b c).cm = decide (c = i)) (k : Bool) :
     ∃ src, readK k (sc1 (readD ι) ts0 (zN (code ι M)) b ((code ι M).length + 2)) = .iSrc k src ∧
-      srcG ι M src = M.toNLBA.initTape (code ι M) ⟨i, hi⟩ := by
+      srcG ι M src = M.initTape (code ι M) ⟨i, hi⟩ := by
   obtain ⟨r1, r2, r3⟩ := read_eff (ι := ι) (M := M) b hi hcm
   by_cases h0 : i = 0
   · refine ⟨.lm, ?_, ?_⟩
     · simp only [readK, r1, h0, decide_true, ↓reduceIte]
-    · simp [srcG, NLBA.initTape, DLBA.toNLBA, h0]
+    · simp [srcG, NLBA.initTape, h0]
   by_cases hn : i = (code ι M).length + 1
   · refine ⟨.rm, ?_, ?_⟩
     · simp only [readK, r1, r2, hn, decide_true, decide_false, Bool.false_eq_true,
         ↓reduceIte, Nat.add_one_ne_zero]
-    · simp [srcG, NLBA.initTape, DLBA.toNLBA, hn]
+    · simp [srcG, NLBA.initTape, hn]
   · obtain ⟨b0, hb, hcb⟩ := lc_code (M := M) hι (i := i) (by omega) (by omega)
     refine ⟨.em b0, ?_, ?_⟩
     · simp only [readK, r1, r2, r3, h0, hn, hb, decide_false, Bool.false_eq_true, ↓reduceIte]
-    · simp only [srcG, NLBA.initTape, DLBA.toNLBA, h0, ↓reduceIte,
+    · simp only [srcG, NLBA.initTape, h0, ↓reduceIte,
         show i - 1 < (code ι M).length by omega, ↓reduceDIte]
       rw [← hcb]
       rfl
@@ -147,19 +170,19 @@ theorem init_seq (S : ℕ) (j : ℕ) (hj : j < nb (code ι M).length S) (k : Boo
     (F : ℕ → ℕ → Cw) {i : ℕ} (hi : i < (code ι M).length + 2) (X : ℕ → Bool)
     (hF : ∀ c < (code ι M).length + 2, F j c = cel i c false (X c) false false false) :
     ∃ F' : ℕ → ℕ → Cw,
-      Relation.ReflTransGen (SR ι M S) ⟨.iRead k, j, F⟩ ⟨if k then .stS else .chk, j, F'⟩ ∧
+      Relation.ReflTransGen (SX ι nd M S) ⟨.iRead k, j, F⟩ ⟨if k then .stS else .chk, j, F'⟩ ∧
       (∀ j', j' ≠ j → F' j' = F j') ∧
       ∀ c < (code ι M).length + 2, F' j c =
-        cel i c (per ι M (eG (M.toNLBA.initTape (code ι M) ⟨i, hi⟩)) c) (X c) false false
+        cel i c (per ι M (eG (M.initTape (code ι M) ⟨i, hi⟩)) c) (X c) false false
           false := by
   have hP := two_le_PP Γ σ
   obtain ⟨src, hsrc, hG⟩ := read_src hι (F j) hi (fun c hc => by rw [hF c hc]; rfl) k
   -- iRead
-  have h1 := hr_ro (P := prog ι) (w := code ι M) (S := S) (I := .iRead k) (j := j) (F := F)
+  have h1 := hr_ro (P := prog ι nd) (w := code ι M) (S := S) (I := .iRead k) (j := j) (F := F)
     rfl hj (fun _ _ _ => rfl)
   rw [hsrc] at h1
   -- iSrc
-  have h2 := hr_pass (P := prog ι) (w := code ι M) (S := S) (I := .iSrc k src) (j := j)
+  have h2 := hr_pass (P := prog ι nd) (w := code ι M) (S := S) (I := .iSrc k src) (j := j)
     (F := F) rfl hj
   set F2 := Function.update F j (mix (o1 (srcD ι src) ts0 (zN (code ι M)) (F j)) (F j)
     ((code ι M).length + 2)) with hF2
@@ -175,9 +198,10 @@ theorem init_seq (S : ℕ) (j : ℕ) (hj : j < nb (code ι M).length S) (k : Boo
     (PP Γ σ - 2 - cG σ (srcG ι M src)) (cG σ (srcG ι M src)) 0 F2 (by omega) (by omega)
     (fun c hc => by rw [hF2j c hc]; rfl) (fun c hc => by rw [hF2j c hc]; rfl)
   -- iFin
-  have h4 := hr_pass (P := prog ι) (w := code ι M) (S := S) (I := .iFin k) (j := j) (F := F3)
+  have h4 := hr_pass (P := prog ι nd) (w := code ι M) (S := S) (I := .iFin k) (j := j) (F := F3)
     rfl hj
-  refine ⟨_, .head h1 (.head h2 (h3.trans (.single h4))), fun j' hj' => ?_, fun c hc => ?_⟩
+  refine ⟨_, .head (ix h1) (.head (ix h2) (h3.trans (.single (ix h4)))), fun j' hj' => ?_,
+    fun c hc => ?_⟩
   · rw [Function.update_of_ne hj', hot3 j' hj', hF2, Function.update_of_ne hj']
   · rw [Function.update_self, iFin_eff _ c hc, hF3 c hc, hF2j c hc,
       show 0 + (PP Γ σ - 2 - cG σ (srcG ι M src)) + 1 = eG (srcG ι M src) by omega, hG]

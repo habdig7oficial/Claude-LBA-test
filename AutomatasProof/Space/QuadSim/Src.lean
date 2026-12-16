@@ -15,10 +15,10 @@ import AutomatasProof.Space.QuadSim.Look
 
 namespace Automata.Space.QuadSim
 
-open Automata.LBA (Dir DLBA)
+open Automata.LBA (Dir NLBA)
 open Automata.Space.BlockProg
 
-variable {α Γ σ : Type} [Fintype Γ] [Fintype σ] {ι : Lt → α} {M : DLBA α Γ σ}
+variable {α Γ σ : Type} [Fintype Γ] [Fintype σ] {ι : Lt → α} {M : NLBA α Γ σ}
 
 /-- The header segment of a source. -/
 noncomputable def srcSeg : Src → ℕ

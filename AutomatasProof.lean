@@ -43,6 +43,10 @@ import AutomatasProof.Space.QuadSim.Cp
 import AutomatasProof.Space.QuadSim.Step
 import AutomatasProof.Space.QuadSim.Sim
 import AutomatasProof.Space.QuadSim.Main
+import AutomatasProof.Space.BlockProgN
+import AutomatasProof.Space.QuadSim.Sel
+import AutomatasProof.Space.QuadSim.RunN
+import AutomatasProof.Space.QuadSim.MainN
 import AutomatasProof.LBA.Hierarchy
 import AutomatasProof.LBA.TwoWay.ReadOnly
 import AutomatasProof.LBA.TwoWay.Crossing
