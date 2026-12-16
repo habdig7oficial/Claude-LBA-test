@@ -23,6 +23,9 @@ import AutomatasProof.LBA.Landscape
 import AutomatasProof.LBA.BlockSim
 import AutomatasProof.Space.PassFold
 import AutomatasProof.LBA.Complete
+import AutomatasProof.LBA.Reach
+import AutomatasProof.LBA.ReachNorm
+import AutomatasProof.LBA.ReachForm
 import AutomatasProof.LBA.Example
 import AutomatasProof.LBA.ExampleCorrect
 import AutomatasProof.Succinct
