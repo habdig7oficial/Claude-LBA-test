@@ -7,6 +7,10 @@ import AutomatasProof.LBA.ReachForm
 import AutomatasProof.LBA.Landscape
 import AutomatasProof.Space.ProgAPI
 import AutomatasProof.Space.Savitch.Short
+import AutomatasProof.LBA.LogBridge
+import AutomatasProof.CFG.TwoLimSim
+import AutomatasProof.LBA.Budget
+import AutomatasProof.LBA.TwoWay.Hennie
 
 /-!
 # The frontier: every proven equivalent form of the first LBA problem
@@ -28,6 +32,49 @@ Proven equivalences (`AllEqual` = `∀ α, LBAEqual α`):
 | … decidable with `n` deterministic work cells | `allEqual_iff_reach_dspace` |
 | … with `(m+1)·n` cells, any fixed `m` (one direction) | `allEqual_of_reach_dspace` |
 | complements of CSL languages are deterministic | `allEqual_iff_co` |
+
+## Restricted models: where the answer is known
+
+| model | answer | theorem |
+|---|---|---|
+| one-limited (each cell rewritten once) | equal (regular) | `olcsl_eq_oldcsl` |
+| crossing-bounded | equal (regular) | `cbcsl_eq_cbdcsl` |
+| linear time, every run (Hennie) | equal (regular) | `ltcsl_eq_ltdcsl` |
+| guess one letter per cell, then decide | equal | `Guess.dcsl_proj` |
+| `≤ b · n` branching steps on some accepting run | equal | `budgetSuffices_linear` |
+| two-limited (each cell rewritten twice) | **strict** | `TwoWay.twoLimitedSep` |
+
+Known in the literature, not formalized here:
+* **d-limited, every d ≥ 2: strict.** Nondeterministic d-limited automata accept exactly the
+  context-free languages (Hibbard 1967). The deterministic ones form a strict hierarchy, all
+  inside the context-free languages (Hibbard 1967; for d = 2 they are exactly the
+  deterministic ones, Pighizzini–Pisoni 2015). So deterministic d-limited ⊊ deterministic
+  (d+1)-limited ⊆ CFL = nondeterministic d-limited. Example: a deterministic 3-limited
+  automaton accepts `{aⁿbⁿc} ∪ {aⁿb²ⁿd}`, which is not deterministic context-free.
+* **One-tape machines in linear time: strict for the best accepting run, equal for all
+  runs.** Deterministic one-tape machines in time `o(n log n)` accept only regular languages
+  (Hennie; Trakhtenbrot; Hartmanis; Kobayashi). The same holds for nondeterministic ones when
+  *every* run is bounded (Tadaki–Yamakami–Lin 2010). If only the *shortest accepting* run
+  counts, linear time already accepts non-regular languages (Wagner–Wechsung 1986), even
+  NP-complete ones (Michel 1991). Such machines are LBAs (linear time bounds the space).
+  The equal half is formalized (`TwoWay.ltcsl_eq_ltdcsl`, by cutting and pasting at every
+  boundary). The strict half is not: Michel's witness is an elaborate construction, and the
+  simple candidates (`aⁱbʲ` with `i ≠ j`, palindromes) need about `n log n` steps.
+
+In every restricted model where nondeterminism provably helps, the deterministic machine is
+weak in a way a general DLBA is not: it can rewrite a cell only boundedly often, or run only
+linearly long. Neither restriction says anything about general DLBAs, which may rewrite cells
+and run for `2^O(n)` steps.
+
+**The guess budget.** Count only the *branching* steps of a run (`Replay.Budget`): steps where
+the machine has more than one move. `BudgetSuffices F`: every NLBA with budget `F b n` (some
+`b`) is deterministic. Linear budgets suffice (`budgetSuffices_linear`). Every NLBA has budget
+`b ^ (n + 2)` (`Replay.budget_exp`), so exponential budgets suffice exactly when
+`DCSL = CSL` (`allEqual_iff_budgetExp`). Polynomial budgets (`BudgetPoly`) are open, and they
+are where the method stops. The replay machine stores its `b · n` choices on the tape: one
+certificate symbol per cell. `n²` choices no longer fit in linear space, and enumerating them
+deterministically is exactly the Savitch-type search this whole question is about. So the
+first LBA problem asks: **does an LBA that needs superlinearly many real choices exist?**
 
 **What a "linear walk algorithm" must be.** `allEqual_of_reach_dspace` asks for a
 *deterministic* machine deciding reachability between two configurations of a fixed LBA with
@@ -95,7 +142,12 @@ theorem allEqual_of_reach_prog
 
 /-- **Open (A1).** Are languages of linear-space machines with polynomially short accepting
 runs always in deterministic linear space? Proven: they are in `DSPACE(n log n)`
-(`SavitchTM.short_dspace`). -/
+(`SavitchTM.short_dspace`).
+
+Why tree-evaluation methods (Cook–Mertz) do not apply directly: Savitch's recursion asks
+whether *some* midpoint configuration works. That is an OR over `2^O(n)` midpoints at each
+level, not the evaluation of a fixed function of two small child values, which is what tree
+evaluation needs. -/
 def ShortRunsLinear : Prop :=
   ∀ (α Γ σ : Type) (_ : Fintype Γ) (_ : Fintype σ) (M : NTM α Γ σ) (c : ℕ),
     SavitchTM.ShortRuns M c → M.lang (fun n => n) ∈ DSPACE α (fun n => n)
@@ -109,5 +161,45 @@ theorem shortRunsLinear_of_allEqual (h : AllEqual) : ShortRunsLinear := by
     exact ⟨Γ, σ, hΓ, hσ, M, rfl⟩
   rw [← dcsl_eq_dspace, show DCSL α = CSL α from h α]
   exact hN
+
+/-- `L = NL` (over every alphabet) settles the first LBA problem: `DCSL = CSL`. -/
+theorem allEqual_of_lEqNL (h : ∀ β : Type, LEqNL β) : AllEqual :=
+  fun α => lbaEqual_of_lEqNL (h (Option α))
+
+/-- **A4 (obstruction).** `L = NL` gives `ShortRunsLinear`. So a counterexample to
+`ShortRunsLinear` (a short-run linear-space language outside `DSPACE(n)`) would separate `L` from
+`NL`: refuting it is no easier than Path B. Proving it is a special case of Path A: it would beat
+Savitch's `n log n` bound for short runs (`SavitchTM.short_dspace`). Both directions are open. -/
+theorem shortRunsLinear_of_lEqNL (h : ∀ β : Type, LEqNL β) : ShortRunsLinear :=
+  shortRunsLinear_of_allEqual (allEqual_of_lEqNL h)
+
+/-! ## The guess budget -/
+
+/-- **Budgets `F b` suffice**: every NLBA with budget `F b` for some `b` accepts a
+deterministic context-sensitive language. -/
+def BudgetSuffices (F : ℕ → ℕ → ℕ) : Prop :=
+  ∀ (α Γ σ : Type) [Fintype Γ] [Fintype σ] (M : NLBA α Γ σ) (b : ℕ),
+    Replay.Budget M (F b) → M.accepts ∈ DCSL α
+
+/-- **Proven:** linear budgets suffice. -/
+theorem budgetSuffices_linear : BudgetSuffices fun b n => b * n :=
+  fun _ _ _ _ _ M b hB => Replay.dcsl_of_budget (M := M) b hB
+
+/-- **Open (A2):** polynomial budgets suffice. -/
+def BudgetPoly : Prop := BudgetSuffices fun b n => n ^ b
+
+/-- If `DCSL = CSL`, every budget suffices. -/
+theorem budgetSuffices_of_allEqual (h : AllEqual) (F : ℕ → ℕ → ℕ) : BudgetSuffices F :=
+  fun α _ _ _ _ M _ _ => (h α).symm ▸ ⟨_, _, inferInstance, inferInstance, M, rfl⟩
+
+theorem budgetPoly_of_allEqual (h : AllEqual) : BudgetPoly := budgetSuffices_of_allEqual h _
+
+/-- **The first LBA problem as a budget question**: `DCSL = CSL` iff exponential budgets
+suffice. -/
+theorem allEqual_iff_budgetExp : AllEqual ↔ BudgetSuffices fun b n => b ^ (n + 2) := by
+  refine ⟨fun h => budgetSuffices_of_allEqual h _, fun h α => ?_⟩
+  refine Set.Subset.antisymm (dcsl_subset_csl α) ?_
+  rintro L ⟨Γ, σ, _, _, M, rfl⟩
+  exact h α Γ σ M _ (Replay.budget_exp (M := M))
 
 end Automata.LBA.Frontier

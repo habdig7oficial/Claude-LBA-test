@@ -55,14 +55,16 @@ theorem const_of_sorted {v : List (Fin 3)} (h : (v ++ v).Pairwise (· ≤ ·)) :
   intro a ha b hb
   exact le_antisymm (h.2.2 a ha b hb) (h.2.2 b hb a ha)
 
-/-- **`{aⁿbⁿcⁿ}` is not context-free.** -/
-theorem abc_not_contextFree : ¬ abcL.IsContextFree := by
+/-- **A language made of the words `aⁿbⁿcⁿ`, containing all of them with `n ≥ 1`, is not
+context-free.** -/
+theorem not_contextFree_of {L : Language (Fin 3)} (h1 : ∀ n, 1 ≤ n → abc n ∈ L)
+    (h2 : ∀ w ∈ L, ∃ m, w = abc m) : ¬ L.IsContextFree := by
   rintro ⟨g, hg⟩
   obtain ⟨p, hp⟩ := pumping g
-  have hw : abc p ∈ g.language := by rw [hg]; exact ⟨p, rfl⟩
-  obtain ⟨u, v, z, x, y, heq, hpos, hmem⟩ := hp _ hw (by simp [abc])
+  have hw : abc (p + 1) ∈ g.language := by rw [hg]; exact h1 _ (by omega)
+  obtain ⟨u, v, z, x, y, heq, hpos, hmem⟩ := hp _ hw (by simp [abc]; omega)
   rw [hg] at hmem
-  obtain ⟨m, hm⟩ := hmem
+  obtain ⟨m, hm⟩ := h2 _ hmem
   -- `v` and `x` each use one letter
   have hs := abc_sorted m
   rw [← hm] at hs
@@ -71,7 +73,7 @@ theorem abc_not_contextFree : ¬ abcL.IsContextFree := by
   have hx : ∀ a ∈ x, ∀ b ∈ x, a = b := const_of_sorted
     (hs.sublist (List.IsInfix.sublist ⟨u ++ v ++ v ++ z, y, by simp⟩))
   -- every count grew by the same `k > 0`
-  have hc : ∀ i : Fin 3, m = p + v.count i + x.count i := by
+  have hc : ∀ i : Fin 3, m = p + 1 + v.count i + x.count i := by
     intro i
     have h1 := congrArg (List.count i) hm
     have h2 := congrArg (List.count i) heq
@@ -97,5 +99,9 @@ theorem abc_not_contextFree : ¬ abcL.IsContextFree := by
     | exact absurd (hx _ a0 _ a1) (by decide)
     | exact absurd (hx _ a0 _ a2) (by decide)
     | exact absurd (hx _ a1 _ a2) (by decide)
+
+/-- **`{aⁿbⁿcⁿ}` is not context-free.** -/
+theorem abc_not_contextFree : ¬ abcL.IsContextFree :=
+  not_contextFree_of (fun n _ => ⟨n, rfl⟩) (fun _ h => h)
 
 end Automata.CFG

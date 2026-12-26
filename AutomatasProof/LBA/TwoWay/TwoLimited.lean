@@ -18,15 +18,17 @@ A **two-limited** LBA may rewrite a cell only during its first two visits. As fo
 
 One-limited machines are the case `F₂ = ∅` (`oneLimited_twoLimited`).
 
-**Known theorems (Hibbard 1967; Pighizzini–Pisoni 2014/15), not yet formalized:**
+**Known theorems (Hibbard 1967; Pighizzini–Pisoni 2014/15):**
 two-limited NLBAs accept exactly the context-free languages, and two-limited DLBAs exactly the
 deterministic context-free ones. Since `{aⁿbⁿ} ∪ {aⁿb²ⁿ}` is context-free but not
 deterministic context-free, **nondeterminism strictly helps** here. This is in contrast with
 the one-limited level, where both are the regular languages (`olcsl_eq_oldcsl`).
 
-The separation is recorded as the target `TwoLimitedSep`. It is a true theorem, stated as a
-`Prop` and never assumed. Proving it needs: a two-limited NLBA for the witness language, and a
-proof that no two-limited DLBA accepts it (via DPDAs, or a direct crossing argument).
+The separation is recorded as the target `TwoLimitedSep`, and **proven** as
+`Automata.TwoWay.twoLimitedSep` (CFG/TwoLimSim.lean): a two-limited NLBA accepts the witness
+language (`lw_tlcsl`, TwoLimitedWitness.lean); two-limited DLBAs accept only deterministic
+context-free languages (`tldcsl_subset_dcfle`, CFG/TwoLimDPDA.lean + CFG/TwoLimSim.lean); and the
+witness is not one (`lw_not_dcfl`, CFG/NotDCFL.lean).
 -/
 
 namespace Automata.TwoWay
@@ -98,8 +100,8 @@ theorem tldcsl_subset_dcsl : TLDCSL α ⊆ DCSL α := by
   rintro L ⟨Γ, σ, hΓ, hσ, M, -, -, -, h⟩
   exact ⟨Γ, σ, hΓ, hσ, M, h⟩
 
-/-- **Target (a known theorem, not yet formalized):** at the two-limited level nondeterminism
-strictly helps, over the two-letter alphabet. -/
+/-- **Target (a known theorem, proven as `twoLimitedSep` in CFG/TwoLimSim.lean):** at the
+two-limited level nondeterminism strictly helps, over the two-letter alphabet. -/
 def TwoLimitedSep : Prop := TLDCSL Bool ⊂ TLCSL Bool
 
 /-- `TwoLimitedSep` reduces to one language: a two-limited NLBA language that no two-limited

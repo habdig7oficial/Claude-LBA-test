@@ -33,6 +33,10 @@ import AutomatasProof.LBA.TwoWay.TwoLimited
 import AutomatasProof.LBA.TwoWay.TwoLimitedWitness
 import AutomatasProof.CFG.Pumping
 import AutomatasProof.CFG.ABC
+import AutomatasProof.CFG.PDA
+import AutomatasProof.CFG.Saturation
+import AutomatasProof.CFG.DPDA
+import AutomatasProof.CFG.NotDCFL
 import AutomatasProof.LBA.Example
 import AutomatasProof.LBA.ExampleCorrect
 import AutomatasProof.Succinct
@@ -63,3 +67,6 @@ import AutomatasProof.LBA.Hierarchy
 import AutomatasProof.LBA.TwoWay.ReadOnly
 import AutomatasProof.LBA.TwoWay.Crossing
 import AutomatasProof.LBA.TwoWay.OneLimited
+import AutomatasProof.CFG.TwoLimSim
+import AutomatasProof.LBA.Budget
+import AutomatasProof.LBA.TwoWay.Hennie
