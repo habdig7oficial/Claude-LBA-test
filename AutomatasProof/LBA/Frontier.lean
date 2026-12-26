@@ -11,6 +11,7 @@ import AutomatasProof.LBA.LogBridge
 import AutomatasProof.CFG.TwoLimSim
 import AutomatasProof.LBA.Budget
 import AutomatasProof.LBA.TwoWay.Hennie
+import AutomatasProof.LBA.TwoWay.KLimited
 
 /-!
 # The frontier: every proven equivalent form of the first LBA problem
@@ -32,6 +33,10 @@ Proven equivalences (`AllEqual` = `∀ α, LBAEqual α`):
 | … decidable with `n` deterministic work cells | `allEqual_iff_reach_dspace` |
 | … with `(m+1)·n` cells, any fixed `m` (one direction) | `allEqual_of_reach_dspace` |
 | complements of CSL languages are deterministic | `allEqual_iff_co` |
+| exponential guess budgets suffice | `allEqual_iff_budgetExp` |
+
+Proven consequences of `L = NL`: `allEqual_of_lEqNL`, `shortRunsLinear_of_lEqNL`. Proven
+consequence of `DCSL ≠ CSL`: `L ≠ NL` (`LogBridge.strict_log`).
 
 ## Restricted models: where the answer is known
 
@@ -43,9 +48,16 @@ Proven equivalences (`AllEqual` = `∀ α, LBAEqual α`):
 | guess one letter per cell, then decide | equal | `Guess.dcsl_proj` |
 | `≤ b · n` branching steps on some accepting run | equal | `budgetSuffices_linear` |
 | two-limited (each cell rewritten twice) | **strict** | `TwoWay.twoLimitedSep` |
+| `k`-limited, `k = 1` / `k = 2` | equal / **strict** | `TwoWay.klcsl_one_eq`, `TwoWay.klSep_two` |
+
+Read together, the table shows that every restricted model where the answer is known differs
+from a general LBA in one specific way: bounded rewriting, bounded crossing, linear time, or
+linearly many guesses. Removing that restriction (polynomially many guesses `BudgetPoly`,
+`n^c` crossings, `n log n` time) leads back to an open statement.
 
 Known in the literature, not formalized here:
-* **d-limited, every d ≥ 2: strict.** Nondeterministic d-limited automata accept exactly the
+* **d-limited, every d ≥ 2: strict** (the classes are `TwoWay.KLCSL`; Hibbard's theorem is
+  the target `TwoWay.HibbardCFL`). Nondeterministic d-limited automata accept exactly the
   context-free languages (Hibbard 1967). The deterministic ones form a strict hierarchy, all
   inside the context-free languages (Hibbard 1967; for d = 2 they are exactly the
   deterministic ones, Pighizzini–Pisoni 2015). So deterministic d-limited ⊊ deterministic

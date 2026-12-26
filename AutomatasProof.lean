@@ -70,3 +70,4 @@ import AutomatasProof.LBA.TwoWay.OneLimited
 import AutomatasProof.CFG.TwoLimSim
 import AutomatasProof.LBA.Budget
 import AutomatasProof.LBA.TwoWay.Hennie
+import AutomatasProof.LBA.TwoWay.KLimited
