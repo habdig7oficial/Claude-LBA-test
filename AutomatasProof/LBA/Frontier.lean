@@ -12,6 +12,9 @@ import AutomatasProof.CFG.TwoLimSim
 import AutomatasProof.LBA.Budget
 import AutomatasProof.LBA.TwoWay.Hennie
 import AutomatasProof.LBA.TwoWay.KLimited
+import AutomatasProof.LBA.BudgetSavitch
+import AutomatasProof.LBA.CatalyticLBA
+import AutomatasProof.Catalytic.SavitchTree
 
 /-!
 # The frontier: every proven equivalent form of the first LBA problem
@@ -49,6 +52,8 @@ consequence of `DCSL ≠ CSL`: `L ≠ NL` (`LogBridge.strict_log`).
 | `≤ b · n` branching steps on some accepting run | equal | `budgetSuffices_linear` |
 | two-limited (each cell rewritten twice) | **strict** | `TwoWay.twoLimitedSep` |
 | `k`-limited, `k = 1` / `k = 2` | equal / **strict** | `TwoWay.klcsl_one_eq`, `TwoWay.klSep_two` |
+| *augmented:* `O(n)` workspace + `2^O(n)` borrowed bits | equal | `NLBA.accepts_iff_catalytic` |
+| *trees* (Cook–Mertz), fan-in `d`, `b` bits, height `h` | `O((db + h) log db)` | `add_spec` |
 
 Read together, the table shows that every restricted model where the answer is known differs
 from a general LBA in one specific way: bounded rewriting, bounded crossing, linear time, or
@@ -78,6 +83,25 @@ weak in a way a general DLBA is not: it can rewrite a cell only boundedly often,
 linearly long. Neither restriction says anything about general DLBAs, which may rewrite cells
 and run for `2^O(n)` steps.
 
+**The budget dial, quantified** (`Replay.accepts_iff_savitch_BE`, `Replay.budget_savitch_space`):
+budget `f` costs deterministic space `O(n · (log₂ (f / n) + 1))` (accounting): linear at
+`f = b n`, `n log log n` at `n polylog n`, `n log n` at `n^c`, `n²` at `2^O(n)`. So `DCSL = CSL`
+says exactly that the factor `log₂ (f / n)` disappears at exponential budgets. That is,
+Savitch's bound for directed reachability must drop on configuration graphs; it has never been
+improved on any graph class containing them.
+
+**Relativization (literature: Hartmanis–Chang–Kadin–Mitchell).** With oracle queries bounded by
+the work space (the `S(A)` model, or the `D(A)` model of Ruzzo–Simon–Tompa):
+* a PSPACE-complete oracle makes `DSPACE(n)` and `NSPACE(n)` equal, unconditionally;
+* `L = NL` makes them equal relative to **every** oracle (their Lemma 5);
+* `L ≠ NL` gives an oracle separating them (their Lemma 6).
+
+So the LBA problem has contradictory relativizations **iff `L ≠ NL`**. Unlike `P` vs `NP`,
+there is no unconditional relativization barrier: proving one is as hard as `L ≠ NL`, the
+statement `strict_log` already shows a proof of `DCSL ≠ CSL` must contain. (In the
+unrestricted Ladner–Lynch model, oracles even break Savitch and Immerman–Szelepcsényi, so
+that model is no evidence either way.)
+
 **The guess budget.** Count only the *branching* steps of a run (`Replay.Budget`): steps where
 the machine has more than one move. `BudgetSuffices F`: every NLBA with budget `F b n` (some
 `b`) is deterministic. Linear budgets suffice (`budgetSuffices_linear`). Every NLBA has budget
@@ -87,6 +111,68 @@ are where the method stops. The replay machine stores its `b · n` choices on th
 certificate symbol per cell. `n²` choices no longer fit in linear space, and enumerating them
 deterministically is exactly the Savitch-type search this whole question is about. So the
 first LBA problem asks: **does an LBA that needs superlinearly many real choices exist?**
+
+**Catalytic Savitch: Savitch beaten, with borrowed memory** (`NLBA.accepts_iff_catalytic`,
+`catalytic_space`; algorithm of Edenhofer 2026 and Chmel–Dudeja–Koucký–Mertz–Rajgopal). With a
+borrowed tape of `2^O(n)` bits, which may hold anything and must be given back unchanged, every
+CSL is decided **deterministically with `O(n)` workspace**. The midpoints of Savitch's stack become
+linear-algebra garbage in the borrowed registers, and that garbage cancels between two runs
+(`Catalytic.run_P`, `Catalytic.test_spec`). The test is correct for every initial tape, the
+all-zero one included (`NLBA.accepts_iff_zero_catalyst`). So **a catalyst of `O(n)` bits would
+prove `DCSL = CSL`.**
+
+Why this does not prove `DCSL = CSL` (analysis, not formalized):
+* *The catalyst is indexed by configurations.* Each block has one register per configuration,
+  because the sum over midpoints `w` is carried out by registers indexed by `w`. The guess
+  budget does not help: it lowers the depth `D` (`Replay.accepts_iff_savitch_BE`), not the
+  number of vertices.
+* *The known trade-off gives back Savitch.* Edenhofer's trade-off, at LBA scale `S = Θ(n)`, uses
+  workspace `S·K` and a catalyst of `2^(S−K)·S²`. Setting the catalyst to zero makes the total
+  `S·K + 2^(S−K)·S²`, which is smallest at `K ≈ S − O(log S)`, where it is still `Θ(S²)`.
+* *Few registers give back Savitch too.* Ben-Or–Cleve evaluates the walk count with `O(1)`
+  registers, but the program counter must then address a formula of depth
+  `D · log₂ #configs = Θ(n²)`.
+* *A small catalyst is no extra power.* A register program with `O(n)` workspace and an
+  `O(n)`-bit catalyst is an ordinary `O(n)`-space machine. So "shrink the catalyst" is a
+  reformulation of the problem, not leverage on it.
+* *Removing the catalyst is a known open problem.* It is the linear-space analogue of
+  `CL = L`. Since `NL ⊆ CL`, `CL = L` would give `L = NL`, and with it `DCSL = CSL` by
+  `allEqual_of_lEqNL`.
+
+So the only known way to beat Savitch's `n²` on general configuration graphs needs `2^O(n)`
+bits of borrowed memory. The first LBA problem is exactly the question whether that memory can be
+removed at linear scale.
+
+**Cook–Mertz: the catalyst removed, for trees** (`Catalytic.CookMertz.add_spec`, `cm_space`,
+`savTree_iff`, `savTree_cost`). The Cook–Mertz procedure evaluates a tree of fan-in `d`,
+bit-length `b` and height `h`. It uses `d + 1` shared register blocks (global storage
+`O(d·b·log(d·b))`) plus `O(h·log(d·b))` local bits. Interpolation at roots of unity makes every
+call add its node's value exactly, from any register contents, so no fresh storage is needed per
+level. Savitch's recursion is such a tree (`savTree_iff`), but with fan-in `2N`, where `N` is the
+number of configurations. On it, Cook–Mertz needs `≥ 2N + 1` registers and `≥ D²` local bits
+(`savTree_cost`): no gain on either side.
+
+What the formalization shows (analysis):
+* *A route to `DCSL = CSL` through Cook–Mertz needs a tree family for LBA acceptance with
+  `d·b = O(n)` and `h·log(d·b) = O(n)`*, so height `O(n / log n)`. Counting does not rule this
+  out: such trees have `d^h = 2^O(n)` leaves.
+* *Uniformity is the whole content.* A single leaf holding the answer meets the parameters
+  trivially. The tree must be *implicit*: its labels and node functions must be computable in
+  linear space. This is what Williams' trees for deterministic time have, through locality of a
+  deterministic step.
+* *The midpoint barrier.* Every known tree for nondeterministic reachability splits a run at
+  unknown intermediate configurations. A node then either enumerates the midpoint (fan-in `≥ N`)
+  or carries a set of configurations (`b ≥ N`). So `d·b ≥ N = 2^Θ(n)`. Catalytic Savitch has the
+  same register-per-midpoint cost (`catalytic_space`).
+* *Determinism is what Cook–Mertz exploits.* Williams' use (`TIME[t] ⊆ SPACE[√(t log t)]`)
+  compresses *deterministic* time. A deterministic linear-space machine already runs in linear
+  space, so for the LBA problem the gain would have to come entirely from handling the
+  nondeterministic `OR`. That is the step without a low-fan-in decomposition.
+
+So the open step is a *midpoint-free* decomposition of nondeterministic linear-space runs into a
+uniform tree with `d·b = O(n)`. No such decomposition is known, and one would be new even at
+logspace scale. Short-height Tree Evaluation is in `L`, so an `NL`-hardness reduction to it would
+give `L = NL`.
 
 **What a "linear walk algorithm" must be.** `allEqual_of_reach_dspace` asks for a
 *deterministic* machine deciding reachability between two configurations of a fixed LBA with

@@ -71,3 +71,9 @@ import AutomatasProof.CFG.TwoLimSim
 import AutomatasProof.LBA.Budget
 import AutomatasProof.LBA.TwoWay.Hennie
 import AutomatasProof.LBA.TwoWay.KLimited
+import AutomatasProof.LBA.BudgetSavitch
+import AutomatasProof.Catalytic.Register
+import AutomatasProof.Catalytic.Reach
+import AutomatasProof.LBA.CatalyticLBA
+import AutomatasProof.Catalytic.CookMertz
+import AutomatasProof.Catalytic.SavitchTree
