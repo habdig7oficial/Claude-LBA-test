@@ -15,6 +15,7 @@ import AutomatasProof.LBA.TwoWay.KLimited
 import AutomatasProof.LBA.BudgetSavitch
 import AutomatasProof.LBA.CatalyticLBA
 import AutomatasProof.Catalytic.SavitchTree
+import AutomatasProof.Catalytic.MonotoneBarrier
 
 /-!
 # The frontier: every proven equivalent form of the first LBA problem
@@ -173,6 +174,27 @@ So the open step is a *midpoint-free* decomposition of nondeterministic linear-s
 uniform tree with `d·b = O(n)`. No such decomposition is known, and one would be new even at
 logspace scale. Short-height Tree Evaluation is in `L`, so an `NL`-hardness reduction to it would
 give `L = NL`.
+
+**The midpoint barrier is a theorem for monotone trees (literature: Karchmer–Wigderson 1988/90).**
+Every monotone circuit for s–t connectivity on `N` vertices has depth `Ω(log² N)`. This holds
+already for undirected graphs, hence also for directed ones. A Lean proof with explicit constants,
+`(log₂ N)² ≤ 128·d + 4096`, is in the external library `cslib-frontier`
+(`Cslib.Circuits.Monotone.sq_log_le_mul_eformulaDepth_stConnectivity_add`), now a dependency.
+It is applied to tree programs in `Catalytic.Barrier`: `kw_tree` gives
+`(log₂ N)² ≤ 128·height·δ + 4096`, and `cm_monotone_barrier` gives
+`(log₂ N)² ≤ 128·cmLocal + 4096` for log-depth nodes.
+* *What it covers.* Take a Boolean tree that treats the graph as a black box, with node functions
+  that are monotone in the edges and have depth `δ`. Unfolding it gives a monotone formula of
+  depth `h·δ` (`Barrier.exists_formula`). For Savitch's tree, `δ = ⌈log₂ d⌉ + 1`, so
+  `h·log d = Ω(log² N) = Ω(n²)` at LBA scale:
+  **Savitch is optimal among monotone black-box trees.**
+* *What escapes it.*
+  1. *Non-monotone use of edges*, as in counting with subtraction. Catalytic Savitch counts walks
+     modulo `q`; Immerman–Szelepcsényi counts reachable configurations.
+  2. *White-box use of the configuration graph.* An LBA's graph is not an arbitrary graph: its
+     edges are local rewrites of a tape.
+* The known non-monotone method that beats `n²` (catalytic Savitch) pays with `2^O(n)` borrowed
+  bits. No known white-box method helps outside the restricted models in the table above.
 
 **What a "linear walk algorithm" must be.** `allEqual_of_reach_dspace` asks for a
 *deterministic* machine deciding reachability between two configurations of a fixed LBA with

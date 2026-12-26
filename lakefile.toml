@@ -12,6 +12,11 @@ weak.linter.mathlibStandardSet = true
 maxSynthPendingDepth = 3
 
 [[require]]
+name = "cslib-frontier"
+git = "https://github.com/cslib-community/cslib-frontier"
+rev = "dd4d95e484af7b15096c1dc314ebe9e2cab3f693"
+
+[[require]]
 name = "mathlib"
 scope = "leanprover-community"
 rev = "v4.37.0-rc2"
