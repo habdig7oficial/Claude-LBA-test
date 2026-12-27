@@ -16,6 +16,7 @@ import AutomatasProof.LBA.BudgetSavitch
 import AutomatasProof.LBA.CatalyticLBA
 import AutomatasProof.Catalytic.SavitchTree
 import AutomatasProof.Catalytic.MonotoneBarrier
+import AutomatasProof.LBA.TwoWay.CrossDialSpace
 
 /-!
 # The frontier: every proven equivalent form of the first LBA problem
@@ -53,6 +54,7 @@ consequence of `DCSL ≠ CSL`: `L ≠ NL` (`LogBridge.strict_log`).
 | `≤ b · n` branching steps on some accepting run | equal | `budgetSuffices_linear` |
 | two-limited (each cell rewritten twice) | **strict** | `TwoWay.twoLimitedSep` |
 | `k`-limited, `k = 1` / `k = 2` | equal / **strict** | `TwoWay.klcsl_one_eq`, `TwoWay.klSep_two` |
+| `≤ c·n/log n` crossings per boundary, some accepting run | equal (accounting) | `cross_space` |
 | *augmented:* `O(n)` workspace + `2^O(n)` borrowed bits | equal | `NLBA.accepts_iff_catalytic` |
 | *trees* (Cook–Mertz), fan-in `d`, `b` bits, height `h` | `O((db + h) log db)` | `add_spec` |
 
@@ -195,6 +197,29 @@ It is applied to tree programs in `Catalytic.Barrier`: `kw_tree` gives
      edges are local rewrites of a tape.
 * The known non-monotone method that beats `n²` (catalytic Savitch) pays with `2^O(n)` borrowed
   bits. No known white-box method helps outside the restricted models in the table above.
+
+**Using how configuration graphs are built: cut space, not time** (`TwoWay.accepts_iff_cells`,
+`crossdial_iff`, `cross_space`, `pal_cross_lower`). An LBA step touches one cell, and cells interact
+only across boundaries. So a run is exactly a family of crossing sequences, one per boundary,
+that is locally consistent at every cell (`accepts_iff_cells`; proved in both directions, by
+projection and by cut-and-paste). This is white-box structure, which the monotone barrier above
+does not see.
+* *Depth drops from `n` to `log n`.* Savitch cuts *time* at an unknown configuration, which takes
+  `Θ(n)` levels. Cutting *space* at an unknown crossing sequence turns acceptance into reachability
+  in a layered graph with `n + 2` layers (`crossdial_iff`), which takes `⌈log₂ (n+2)⌉` levels.
+* *The midpoint becomes a crossing sequence.* If every boundary is crossed `≤ r` times on some
+  accepting run, the space is `O(log n · (log n + r))` (`cross_space`). That is linear for
+  `r = O(n / log n)`: a new equal row, extending Hennie's constant bound (`cbcsl_eq_cbdcsl`).
+* *The dial stops at `r = Θ(n)`, already for deterministic languages.* For palindromes,
+  cut-and-paste (`hybrid`) forces `2^m ≤ (|σ|+1)^(r(2m))` (`pal_cross_lower`), so `r = Ω(n)` for
+  every NLBA. At `r = Θ(n)` the space is `Θ(n log n)`.
+* *Where `DCSL = CSL` sits on this route.* If every CSL had NLBAs with `O(n)` crossings, then
+  `NSPACE(n) ⊆ DSPACE(n log n)`: Savitch beaten, but still not `DCSL = CSL`. The remaining factor
+  `log n` is the depth of the layered search. Removing it means deciding reachability along paths of
+  length `n` in graphs of width `2^O(n)` in linear deterministic space, the linear-space form of
+  short-path reachability. Long crossing sequences are the time-midpoints of Savitch again, now
+  stored at a boundary. A shortest accepting run never repeats a configuration, so in general its
+  crossings are bounded only by `#configs = 2^O(n)`.
 
 **What a "linear walk algorithm" must be.** `allEqual_of_reach_dspace` asks for a
 *deterministic* machine deciding reachability between two configurations of a fixed LBA with

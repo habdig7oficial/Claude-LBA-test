@@ -78,3 +78,5 @@ import AutomatasProof.LBA.CatalyticLBA
 import AutomatasProof.Catalytic.CookMertz
 import AutomatasProof.Catalytic.SavitchTree
 import AutomatasProof.Catalytic.MonotoneBarrier
+import AutomatasProof.LBA.TwoWay.CrossDial
+import AutomatasProof.LBA.TwoWay.CrossDialSpace
